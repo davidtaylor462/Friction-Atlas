@@ -14,7 +14,12 @@ RECENT = (
 @router.get("/dashboard", response_model=Dashboard)
 def dashboard(db: TenantDb = TenantSession):
     count = db.conn.execute("select count(*) as n from atlas.projects").fetchone()["n"]
-    return {"project_count": count, "recent_activity": db.conn.execute(RECENT, (10,)).fetchall()}
+    experiences = db.conn.execute("select count(*) as n from atlas.experiences").fetchone()["n"]
+    return {
+        "project_count": count,
+        "experience_count": experiences,
+        "recent_activity": db.conn.execute(RECENT, (10,)).fetchall(),
+    }
 
 
 @router.get("/audit-logs", response_model=list[Activity])

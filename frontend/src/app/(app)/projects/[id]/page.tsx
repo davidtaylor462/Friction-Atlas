@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 
 import { useMe } from "@/components/auth-gate";
-import { Empty, ErrorNotice, Loading } from "@/components/states";
+import { ErrorNotice, Loading } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { apiFetch, type Project } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
@@ -63,7 +63,15 @@ export default function ProjectPage() {
           <p className="whitespace-pre-wrap break-words">
             {project.description || "No description."}
           </p>
-          <Empty>This project has no experience data yet. Data upload is not available yet.</Empty>
+          <Link
+            href={`/projects/${project.id}/data`}
+            className="block max-w-md rounded-lg border bg-card p-4 hover:border-primary"
+          >
+            <span className="font-medium">Data sources</span>
+            <span className="block text-sm text-muted-foreground">
+              Upload experiences and documents, or add one by hand.
+            </span>
+          </Link>
         </>
       )}
     </>

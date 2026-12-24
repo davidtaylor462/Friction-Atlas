@@ -11,6 +11,11 @@ const ACTIONS: Record<string, string> = {
   "organization.created": "Organization created",
   "project.created": "Project created",
   "project.updated": "Project updated",
+  "source.uploaded": "File uploaded",
+  "source.processed": "File processed",
+  "source.retried": "Processing retried",
+  "experience.added": "Experience added",
+  "original.viewed": "Unredacted text viewed",
 };
 
 export default function DashboardPage() {
@@ -23,20 +28,19 @@ export default function DashboardPage() {
       {error && <ErrorNotice message={error} onRetry={reload} />}
       {data && (
         <>
-          <Card className="max-w-xs">
-            <CardHeader>
-              <CardTitle className="text-sm font-medium text-muted-foreground">Projects</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-4xl font-semibold tabular-nums">{data.project_count}</p>
+          <div className="grid gap-3 sm:grid-cols-2 sm:max-w-xl">
+            <Stat label="Projects" value={data.project_count}>
               <Link href="/projects" className="text-sm text-primary underline">
                 {data.project_count ? "View projects" : "Create your first project"}
               </Link>
-            </CardContent>
-          </Card>
+            </Stat>
+            <Stat label="Experiences collected" value={data.experience_count}>
+              <span className="text-sm text-muted-foreground">Not yet analyzed</span>
+            </Stat>
+          </div>
           <Empty>
-            Friction patterns and investigations appear here once experience data can be uploaded
-            and analyzed. Nothing has been analyzed yet.
+            Friction patterns and investigations appear here once analysis is available. Nothing has
+            been analyzed yet.
           </Empty>
           <section className="grid gap-2">
             <h2 className="text-lg font-semibold">Recent activity</h2>
@@ -61,5 +65,27 @@ export default function DashboardPage() {
         </>
       )}
     </>
+  );
+}
+
+function Stat({
+  label,
+  value,
+  children,
+}: {
+  label: string;
+  value: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-sm font-medium text-muted-foreground">{label}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p className="text-4xl font-semibold tabular-nums">{value}</p>
+        {children}
+      </CardContent>
+    </Card>
   );
 }

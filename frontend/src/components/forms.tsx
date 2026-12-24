@@ -13,7 +13,7 @@ export function SubmitForm({
   children,
 }: {
   action: string;
-  onSubmit: (values: Record<string, string>) => Promise<void>;
+  onSubmit: (values: Record<string, string>, data: FormData) => Promise<void>;
   children: React.ReactNode;
 }) {
   const [busy, setBusy] = useState(false);
@@ -25,7 +25,8 @@ export function SubmitForm({
     setBusy(true);
     setError(undefined);
     try {
-      await onSubmit(Object.fromEntries(new FormData(form)) as Record<string, string>);
+      const data = new FormData(form);
+      await onSubmit(Object.fromEntries(data) as Record<string, string>, data);
       form.reset();
     } catch (e) {
       setError((e as Error).message);

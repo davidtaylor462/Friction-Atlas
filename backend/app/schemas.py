@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -70,4 +70,50 @@ class Activity(BaseModel):
 
 class Dashboard(BaseModel):
     project_count: int
+    experience_count: int
     recent_activity: list[Activity]
+
+
+class Source(BaseModel):
+    id: UUID
+    project_id: UUID
+    kind: str
+    source_type: str
+    source_name: str
+    processing_status: str
+    error: str | None
+    stale: bool
+    processed: int
+    total: int
+    record_count: int
+    skipped_count: int
+    ignored_columns: list[str]
+    warnings: list[str]
+    redactions: dict[str, int]
+    created_at: datetime
+
+
+class Record(BaseModel):
+    id: UUID
+    text: str
+    location: str
+    service: str | None = None
+    reference: str | None = None
+    occurred_on: date | None = None
+    has_submitter: bool = False
+
+
+class Records(BaseModel):
+    total: int
+    items: list[Record]
+
+
+class ExperienceCreate(BaseModel):
+    text: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=20_000, pattern=_NO_NUL),
+    ]
+    service: Text = ""
+    submitter_ref: Text = ""
+    occurred_on: date | None = None
+    attested: Literal[True]

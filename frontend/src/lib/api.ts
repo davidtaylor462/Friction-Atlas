@@ -32,5 +32,38 @@ export type Me = {
 
 export type Dashboard = {
   project_count: number;
+  experience_count: number;
   recent_activity: { action: string; resource_id: string; created_at: string }[];
+};
+
+export type Source = {
+  id: string;
+  project_id: string;
+  kind: "experiences" | "document";
+  source_type: string;
+  source_name: string;
+  processing_status: "queued" | "processing" | "ready" | "failed";
+  error: string | null;
+  stale: boolean;
+  processed: number;
+  total: number;
+  record_count: number;
+  skipped_count: number;
+  ignored_columns: string[];
+  warnings: string[];
+  redactions: Record<string, number>;
+  created_at: string;
+};
+
+export type Records = {
+  total: number;
+  items: {
+    id: string;
+    text: string;
+    location: string;
+    service: string | null;
+    reference: string | null;
+    occurred_on: string | null;
+    has_submitter: boolean;
+  }[];
 };

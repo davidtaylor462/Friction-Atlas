@@ -9,6 +9,14 @@ export class ApiError extends Error {
 }
 
 const MESSAGES: Record<string, string> = {
+  file_too_large: "The file is larger than 10 MB.",
+  duplicate_file: "This file has already been added to the project.",
+  attestation_required: "Confirm that you are authorized to use this data.",
+  project_archived: "This project is archived. Restore it to add data.",
+  storage_unavailable: "File storage is unavailable. Try again shortly.",
+  source_not_found: "That data source does not exist or you do not have access to it.",
+  record_not_found: "That record does not exist or you do not have access to it.",
+  nothing_to_retry: "This source is already being processed or is complete.",
   insufficient_role: "Your role does not allow this action.",
   organization_required: "Finish setting up your organization first.",
   already_registered: "This account already belongs to an organization.",
@@ -31,14 +39,16 @@ export function createApiFetch({ baseUrl, getToken, onUnauthorized, fetch, timeo
     const headers = new Headers(init.headers);
     const token = await getToken();
     if (token) headers.set("Authorization", `Bearer ${token}`);
-    if (init.body) headers.set("Content-Type", "application/json");
+    // For FormData the browser must set the type itself, to include the boundary.
+    const upload = init.body instanceof FormData;
+    if (init.body && !upload) headers.set("Content-Type", "application/json");
 
     let response: Response;
     try {
       response = await (fetch ?? globalThis.fetch)(`${baseUrl}${path}`, {
         ...init,
         headers,
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: AbortSignal.timeout(upload ? 8 * timeoutMs : timeoutMs),
       });
     } catch {
       throw new ApiError(0, "Cannot reach the server. Check your connection and try again.");

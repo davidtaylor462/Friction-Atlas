@@ -11,6 +11,7 @@ from psycopg_pool import ConnectionPool
 
 from app.core.auth import Identity, identity
 from app.core.config import settings
+from app.db.context import audit, set_context
 
 
 def _check(conn: Connection) -> None:
@@ -47,24 +48,23 @@ class TenantDb(UserDb):
     role: str
 
     def audit(self, action: str, resource_type: str, resource_id: UUID) -> None:
-        self.conn.execute(
-            "insert into atlas.audit_logs"
-            " (organization_id, user_id, action, resource_type, resource_id)"
-            " values (%s, %s, %s, %s, %s)",
-            (self.org_id, self.identity.user_id, action, resource_type, resource_id),
-        )
+        audit(self.conn, self.org_id, self.identity.user_id, action, resource_type, resource_id)
+
+    def set_context(self) -> None:
+        """Needed again after an explicit commit, which ends the transaction's settings."""
+        set_context(self.conn, self.identity.user_id, self.org_id, self.role)
 
 
 def user_db(who: Identity = Depends(identity)) -> Iterator[UserDb]:
     # pool.connection() commits on success and rolls back on an exception.
     with pool.connection() as conn:
-        conn.execute("select set_config('app.user_id', %s, true)", (str(who.user_id),))
+        set_context(conn, who.user_id, None, role="")
         row = conn.execute(
             "select organization_id, role from atlas.users where id = %s", (who.user_id,)
         ).fetchone()
         org_id = row["organization_id"] if row else None
         if org_id:
-            conn.execute("select set_config('app.org_id', %s, true)", (str(org_id),))
+            set_context(conn, who.user_id, org_id, row["role"])
         yield UserDb(conn, who, org_id, row["role"] if row else None)
 
 

@@ -41,6 +41,47 @@ with sync_playwright() as p:
     page.get_by_role("button", name="Create project").click()
     page.get_by_role("link", name=re.compile("City Permit Services")).click()
     expect(page.get_by_role("heading", name="City Permit Services")).to_be_visible()
+    project_url = page.url
+    page.get_by_role("link", name=re.compile("Data sources")).click()
+    expect(page.get_by_text("No data yet.")).to_be_visible()
+    upload = page.locator("form").filter(has=page.get_by_role("button", name="Upload"))
+
+    def send(name, data, kind="experiences"):
+        upload.get_by_label("This file contains").select_option(kind)
+        upload.get_by_label("File (up to 10 MB)").set_input_files(
+            {"name": name, "mimeType": "application/octet-stream", "buffer": data})
+        upload.get_by_role("checkbox").check()
+        upload.get_by_role("button", name="Upload").click()
+
+    send("feedback.csv", b"text,submitter_id,phone\nJane Doe (jane@example.org) says the form is unclear,u1,1\n"
+         b"The queue took two hours,u2,2\n")
+    expect(page.get_by_text("Ready \u00b7 2 records")).to_be_visible(timeout=30000)
+    print("CSV processed by the real worker")
+    send("notes.csv", b"a,b\n1,2\n")
+    expect(page.get_by_text("No text column found")).to_be_visible(timeout=30000)
+    send("policy.txt", b"Bring identification.\n\nAppeals take 30 days.", "document")
+    expect(page.get_by_text("Ready \u00b7 2 records")).to_have_count(2, timeout=30000)
+    manual = page.locator("form").filter(has=page.get_by_role("button", name="Add experience"))
+    manual.get_by_label("What happened").fill("Nobody answered at 415-555-0132")
+    manual.get_by_role("checkbox").check()
+    manual.get_by_role("button", name="Add experience").click()
+    expect(page.get_by_text("Manual entry")).to_be_visible()
+    page.screenshot(path=f"{shots}/data.png", full_page=True)
+
+    page.get_by_role("link", name="feedback.csv").click()
+    expect(page.get_by_text("[NAME] ([EMAIL]) says the form is unclear")).to_be_visible()
+    expect(page.get_by_text("Columns discarded: phone")).to_be_visible()
+    assert "jane@example.org" not in page.content()
+    page.get_by_role("button", name="Show original").first.click()
+    expect(page.get_by_text("Jane Doe (jane@example.org) says")).to_be_visible()
+    page.screenshot(path=f"{shots}/records.png", full_page=True)
+    page.set_viewport_size({"width": 375, "height": 740})
+    print("records page mobile overflow px:",
+          page.evaluate("document.documentElement.scrollWidth - window.innerWidth"))
+    page.set_viewport_size({"width": 1280, "height": 800})
+    print("redaction, discarded columns, original view, bad file and manual entry ok")
+
+    page.goto(project_url)
     page.get_by_role("button", name="Archive project").click()
     expect(page.get_by_role("button", name="Restore project")).to_be_visible()
     print("created, opened and archived a project")

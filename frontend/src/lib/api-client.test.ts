@@ -83,4 +83,12 @@ describe("apiFetch", () => {
     const error = await failure(apiFetch("/me"));
     expect(error.message).toBe("Cannot reach the server. Check your connection and try again.");
   }, 1000);
+
+  it("lets the browser set the content type for a file upload", async () => {
+    const { apiFetch, fetch } = setup(json(201, {}));
+    const body = new FormData();
+    body.set("kind", "document");
+    await apiFetch("/projects/p/sources", { method: "POST", body });
+    expect(new Headers(fetch.mock.calls[0][1]?.headers).has("Content-Type")).toBe(false);
+  });
 });

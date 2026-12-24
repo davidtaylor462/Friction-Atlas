@@ -6,8 +6,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from psycopg import OperationalError
 
-from app.api import activity, me, projects
+from app.api import activity, me, projects, sources
 from app.core.config import settings
+from app.core.limits import BodyLimit
 from app.db.session import pool
 
 
@@ -19,13 +20,14 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Friction Atlas API", lifespan=lifespan)
+app.add_middleware(BodyLimit)  # added first, so CORS wraps it and the browser can read a 413
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_methods=["GET", "POST", "PATCH"],
     allow_headers=["Authorization", "Content-Type"],
 )
-for module in (me, projects, activity):
+for module in (me, projects, sources, activity):
     app.include_router(module.router)
 
 

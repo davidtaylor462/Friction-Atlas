@@ -19,6 +19,8 @@ const ACTIONS: Record<string, string> = {
   "original.viewed": "Unredacted text viewed",
   "analysis.started": "Analysis started",
   "analysis.completed": "Analysis completed",
+  "investigation.started": "Investigation started",
+  "investigation.completed": "Investigation completed",
 };
 
 export default function DashboardPage() {
@@ -31,7 +33,7 @@ export default function DashboardPage() {
       {error && <ErrorNotice message={error} onRetry={reload} />}
       {data && (
         <>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Stat label="Projects" value={data.project_count}>
               <Link href="/projects" className="text-sm text-primary underline">
                 {data.project_count ? "View projects" : "Create your first project"}
@@ -42,6 +44,11 @@ export default function DashboardPage() {
             </Stat>
             <Stat label="Friction patterns" value={data.pattern_count}>
               <span className="text-sm text-muted-foreground">{data.recurring_count} recurring</span>
+            </Stat>
+            <Stat label="Awaiting your review" value={data.investigations_to_review}>
+              <span className="text-sm text-muted-foreground">
+                {data.investigations_active} investigations in progress
+              </span>
             </Stat>
           </div>
           {data.top_pattern ? (

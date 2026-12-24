@@ -16,6 +16,7 @@ from app.analysis import job
 from app.core.config import settings
 from app.db.context import audit, transaction
 from app.ingestion import IngestError, parse
+from app.investigation import job as investigation_job
 
 log = logging.getLogger(__name__)
 
@@ -31,7 +32,10 @@ celery.conf.update(
     worker_prefetch_multiplier=1,
     task_ignore_result=True,
     # Analyses are long. On their own queue they cannot hold up anyone's uploads.
-    task_routes={"analyze_project": {"queue": "analysis"}},
+    task_routes={
+        "analyze_project": {"queue": "analysis"},
+        "investigate_pattern": {"queue": "analysis"},
+    },
     broker_connection_timeout=2,
     broker_transport_options={
         "socket_connect_timeout": 2,
@@ -138,3 +142,13 @@ analysis_task = celery.task(name="analyze_project", soft_time_limit=3600, time_l
 
 def enqueue_analysis(run_id: str, org_id: str, user_id: str) -> None:
     analysis_task.apply_async((run_id, org_id, user_id), retry=False)
+
+
+investigate_pattern = investigation_job.run
+investigation_task = celery.task(name="investigate_pattern", soft_time_limit=3600, time_limit=3660)(
+    investigate_pattern
+)
+
+
+def enqueue_investigation(investigation_id: str, org_id: str, user_id: str) -> None:
+    investigation_task.apply_async((investigation_id, org_id, user_id), retry=False)

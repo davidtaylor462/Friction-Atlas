@@ -34,6 +34,8 @@ export type Dashboard = {
   project_count: number;
   experience_count: number;
   pattern_count: number;
+  investigations_active: number;
+  investigations_to_review: number;
   recurring_count: number;
   top_pattern: {
     id: string;

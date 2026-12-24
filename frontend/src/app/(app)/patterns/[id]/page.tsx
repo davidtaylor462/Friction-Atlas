@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
+import { InvestigationPanel } from "@/components/investigation-panel";
 import { PatternBadges } from "@/components/pattern-badges";
 import { ErrorNotice, Loading } from "@/components/states";
 import { scoreRows, submitters, type PatternDetail } from "@/lib/patterns";
@@ -60,6 +61,12 @@ export default function PatternPage() {
               ))}
             </ul>
           </section>
+
+          <InvestigationPanel
+            patternId={data.id}
+            projectId={data.project_id}
+            investigations={data.investigations}
+          />
 
           <section className="grid gap-2">
             <h2 className="text-lg font-semibold">Supporting experiences</h2>

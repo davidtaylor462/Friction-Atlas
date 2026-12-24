@@ -27,6 +27,8 @@ const MESSAGES: Record<string, string> = {
   ai_not_configured: "AI analysis is not configured on this installation.",
   no_records: "Add experiences before running an analysis.",
   analysis_running: "An analysis of this project is already running.",
+  investigation_running: "An investigation of this pattern is already running.",
+  investigation_not_found: "That investigation does not exist or you do not have access to it.",
   pattern_not_found: "That pattern does not exist or was replaced by a newer analysis.",
 };
 

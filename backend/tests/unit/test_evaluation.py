@@ -1,6 +1,7 @@
 """The scoring of the demo evaluation, and its wiring with a stand-in for Claude."""
 
 from app.analysis.pipeline import Member
+from evals import verify as verify_eval
 from evals.run import analyze, check, load_demo
 from tests.fake_claude import FakeClaude
 
@@ -42,3 +43,16 @@ def test_demo_data_survives_redaction_and_reaches_the_pipeline():
 def test_evaluation_runs_end_to_end_with_a_stand_in():
     patterns = analyze(FakeClaude(), load_demo())
     assert all(member.record_id.startswith("SYN-") for p in patterns for member in p.members)
+
+
+def test_the_verifier_evaluation_uses_real_quotes_and_fails_a_verifier_that_accepts_all():
+    items, expected = verify_eval.cases()
+    records = {r["reference"]: r["text"] for r in verify_eval.load_demo()}
+    for item in items:
+        for cited in item["supports"]:
+            if cited["source"] == "experience":
+                assert cited["quote"] in records[cited["record_id"]]
+            else:
+                assert cited["quote"] in cited["text"] and cited["quote"] in verify_eval.policy()
+    problems = verify_eval.run(FakeClaude(), items, expected)
+    assert len(problems) == sum(not ok for ok in expected.values())

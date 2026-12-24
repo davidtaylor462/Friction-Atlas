@@ -106,6 +106,21 @@ with sync_playwright() as p:
     expect(page.get_by_text("Not assessed").first).to_be_visible()
     pattern_url = page.url
     page.screenshot(path=f"{shots}/pattern.png", full_page=True)
+    page.get_by_role("button", name="Investigate causes").click()
+    expect(page).to_have_url(re.compile("/investigations/"))
+    expect(page.get_by_text("Awaiting human review")).to_be_visible(timeout=60000)
+    expect(page.get_by_role("heading", name="Possible causes (hypotheses)")).to_be_visible()
+    expect(page.get_by_text("Not counted: The quote was not found")).to_be_visible()
+    expect(page.get_by_text("No person has reviewed it")).to_be_visible()
+    investigation_url = page.url
+    page.screenshot(path=f"{shots}/investigation.png", full_page=True)
+    page.set_viewport_size({"width": 375, "height": 740})
+    print("investigation page mobile overflow px:",
+          page.evaluate("document.documentElement.scrollWidth - window.innerWidth"))
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.get_by_role("link", name="Back to the pattern").click()
+    expect(page.get_by_role("link", name=re.compile("Awaiting human review"))).to_be_visible()
+    print("investigation ran in the worker; unsupported quote flagged")
     page.set_viewport_size({"width": 375, "height": 740})
     print("pattern page mobile overflow px:",
           page.evaluate("document.documentElement.scrollWidth - window.innerWidth"))
@@ -156,7 +171,9 @@ with sync_playwright() as p:
     expected = len(problems)
     page.goto(pattern_url)
     expect(page.get_by_text("That pattern does not exist")).to_be_visible()
-    del problems[expected:]  # the browser logs the expected 404
+    page.goto(investigation_url)
+    expect(page.get_by_text("That investigation does not exist")).to_be_visible()
+    del problems[expected:]  # the browser logs the expected 404s
     page.goto(f"{BASE}/projects")
     expect(page.get_by_text("No projects yet.")).to_be_visible()
     assert page.evaluate("[...document.querySelectorAll('[id]')].map(e => e.id).filter((v,i,a) => a.indexOf(v) !== i)") == []

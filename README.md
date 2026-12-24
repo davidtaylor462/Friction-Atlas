@@ -3,10 +3,10 @@
 Social friction intelligence: find recurring problems people have with institutions, and
 investigate them with traceable evidence.
 
-**Status: milestone 3 of 7, not yet accepted.** Data upload and redaction work, and AI analysis
-(extraction, duplicate detection, grouping, scoring, pattern pages) is built and tested with a
-stand-in for Claude. **It has not yet been run against the real Claude API**, so how good its
-patterns are is unmeasured. Investigation comes next.
+**Status: milestone 4 of 7; 3 and 4 not yet accepted.** Upload, redaction, AI analysis and
+investigation with independent verification are built and tested with a stand-in for Claude.
+**Neither has been run against the real Claude API**, so the quality of its patterns, hypotheses
+and verification is unmeasured. Human review and report export come next.
 
 - [Design and milestones](docs/superpowers/specs/2026-12-23-friction-atlas-design.md)
 
@@ -64,6 +64,18 @@ the worker afterwards.
 - A problem is "recurring" when 5 different submitters report it (project setting
   `min_independent`).
 
+### Investigating a pattern
+
+"Investigate causes" on a pattern sends its reports, and whatever the investigator's search finds
+in reports and documents, to the model. It must offer at least two explanations. Then:
+
+- code rejects any quote that is not in the cited record, and any record the model was not shown;
+- a second call, which sees the claims and the cited text but not the reasoning, judges them;
+- confidence is computed from the counts of people and documents behind each explanation.
+
+Nothing is a proven cause, and nothing is published. An investigation makes several requests, up
+to about 13, and is not resumed or cached: running it again pays again.
+
 ### Demo data and evaluation
 
 [demo/](demo/) holds 100 **synthetic** records and a policy document, all invented. Upload
@@ -71,7 +83,9 @@ the worker afterwards.
 what was planted and is never loaded by the application.
 
 ```sh
-cd backend && uv run python -m evals.run   # real API calls, which cost money
+cd backend
+uv run python -m evals.run      # are the planted problems found, and only those?
+uv run python -m evals.verify   # does verification reject claims their quotes do not support?
 ```
 
 ## Test
@@ -100,7 +114,7 @@ uv run --no-project --with playwright python e2e/flow.py
 - Redaction runs locally and **will miss some personal data**, especially unusual names and
   non-US formats. Remove what you can before uploading.
 - English only.
-- Uploaded documents are stored but not yet analyzed.
+- Documents are searched during investigations; they do not create friction patterns.
 
 ## Before any hosted deployment
 

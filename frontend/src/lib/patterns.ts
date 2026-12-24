@@ -1,3 +1,5 @@
+import type { InvestigationSummary } from "./investigations";
+
 export type Pattern = {
   id: string;
   project_id: string;
@@ -20,6 +22,7 @@ export type Pattern = {
 };
 
 export type PatternDetail = Pattern & {
+  investigations: InvestigationSummary[];
   experiences: {
     id: string;
     text: string;

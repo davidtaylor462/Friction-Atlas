@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Query
 from psycopg.errors import UniqueViolation
 
 from app.agents.client import is_configured
+from app.api.investigations import related
 from app.db.session import TenantDb, TenantSession, require_role
 from app.schemas import AnalysisState, Pattern, PatternDetail
 from app.worker import enqueue_analysis
@@ -137,4 +138,4 @@ def get_pattern(pattern_id: UUID, db: TenantDb = TenantSession):
         " where p.pattern_id = %s order by p.kind desc, p.similarity desc, e.position",
         (pattern_id,),
     ).fetchall()
-    return {**pattern, "experiences": experiences}
+    return {**pattern, "experiences": experiences, "investigations": related(db, pattern)}

@@ -1,8 +1,10 @@
 """The real client, with the SDK call replaced."""
 
+from contextlib import nullcontext
 from types import SimpleNamespace
 
 import anthropic
+import httpx
 import pytest
 from pydantic import BaseModel
 
@@ -16,24 +18,25 @@ class Out(BaseModel):
 def client_returning(result):
     sent = {}
 
-    def parse(**kwargs):
+    def stream(**kwargs):
         sent.update(kwargs)
         if isinstance(result, Exception):
             raise result
-        return result
+        return nullcontext(SimpleNamespace(get_final_message=lambda: result))
 
-    fake = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(parse=parse)))
+    fake = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(stream=stream)))
     return Claude(fake, "claude-opus-5-6"), sent
 
 
-OK = Out(answer="x")
-
-
-def response(stop="end_turn", parsed=OK):
-    usage = SimpleNamespace(input_tokens=3, output_tokens=2)
-    return SimpleNamespace(
-        stop_reason=stop, parsed_output=parsed, usage=usage, model="claude-opus-5-6"
+def response(stop="end_turn", text='{"answer": "x"}'):
+    usage = SimpleNamespace(
+        input_tokens=3,
+        output_tokens=2,
+        cache_creation_input_tokens=None,
+        cache_read_input_tokens=None,
     )
+    content = [SimpleNamespace(type="text", text=text)]
+    return SimpleNamespace(stop_reason=stop, content=content, usage=usage, model="claude-opus-5-6")
 
 
 def test_request_shape():
@@ -42,7 +45,8 @@ def test_request_shape():
     assert (reply.data.answer, reply.input_tokens) == ("x", 3)
     assert sent["model"] == "claude-opus-5-6" and sent["fallbacks"] == "default"
     assert sent["betas"] == ["server-side-fallback-2026-07-01"]
-    assert sent["output_config"] == {"effort": "low"} and sent["output_format"] is Out
+    assert sent["output_config"]["effort"] == "low"
+    assert sent["output_config"]["format"]["type"] == "json_schema"
     assert '"k": "</data>"' in sent["messages"][0]["content"]
 
 
@@ -52,7 +56,7 @@ def test_request_shape():
         response("refusal"),
         response("max_tokens"),
         response("schema_enforcement_failed"),
-        response(parsed=None),
+        response(text=""),
         ValueError("bad json"),
         anthropic.APIConnectionError(request=None),
     ],
@@ -67,3 +71,14 @@ def test_a_missing_credential_is_not_blamed_on_the_records():
     with pytest.raises(AgentError) as error:
         claude.parse("a", "s", {}, Out, "low")
     assert not error.value.splittable and "not configured" in str(error.value)
+
+
+def test_a_connection_lost_mid_answer_is_a_readable_error():
+    def stream(**_):
+        raise httpx.ReadError("connection reset")
+
+    claude = Claude(
+        SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(stream=stream))), "m"
+    )
+    with pytest.raises(AgentError, match="could not be reached"):
+        claude.parse("analysis", "system", {}, Out, "low")

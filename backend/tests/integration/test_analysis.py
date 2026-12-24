@@ -276,4 +276,6 @@ def test_a_run_waiting_its_turn_is_not_called_dead(client, owner, monkeypatch, a
 
 
 def test_analyses_do_not_queue_ahead_of_uploads():
-    assert worker.celery.conf.task_routes == {"analyze_project": {"queue": "analysis"}}
+    routes = worker.celery.conf.task_routes
+    assert {r["queue"] for r in routes.values()} == {"analysis"}
+    assert set(routes) == {"analyze_project", "investigate_pattern"}

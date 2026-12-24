@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from psycopg import OperationalError
 
-from app.api import activity, analysis, me, projects, sources
+from app.api import activity, analysis, investigations, me, projects, sources
 from app.core.config import settings
 from app.core.limits import BodyLimit
 from app.db.session import pool
@@ -27,7 +27,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH"],
     allow_headers=["Authorization", "Content-Type"],
 )
-for module in (me, projects, sources, analysis, activity):
+for module in (me, projects, sources, analysis, investigations, activity):
     app.include_router(module.router)
 
 

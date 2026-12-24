@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { investigationStatus, type InvestigationSummary } from "@/lib/investigations";
 import { apiFetch, type Project } from "@/lib/api";
 import { requestEstimate, submitters, type AnalysisState, type Pattern } from "@/lib/patterns";
 import { useApi } from "@/lib/use-api";
@@ -26,6 +27,7 @@ export default function FrictionPage() {
   const query = new URLSearchParams({ q: search, ...(status && { status }) });
   const patterns = useApi<Pattern[]>(`${base}/patterns?${query}`);
 
+  const investigations = useApi<InvestigationSummary[]>(`${base}/investigations`);
   const run = analysis.data?.run;
   const active = !!run && !run.stale && ["queued", "running"].includes(run.status);
   const reloadAnalysis = analysis.reload;
@@ -99,6 +101,21 @@ export default function FrictionPage() {
           </li>
         ))}
       </ul>
+      {/* Listed here too, so one is not lost when a new analysis replaces its pattern. */}
+      {!!investigations.data?.length && (
+        <section className="grid gap-2">
+          <h2 className="text-lg font-semibold">Investigations</h2>
+          <ul className="grid gap-1">
+            {investigations.data.map((i) => (
+              <li key={i.id}>
+                <Link href={`/investigations/${i.id}`} className="text-sm break-words text-primary underline">
+                  {i.pattern_title} · {investigationStatus(i)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

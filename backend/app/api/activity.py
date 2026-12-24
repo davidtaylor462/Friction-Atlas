@@ -24,7 +24,13 @@ def dashboard(db: TenantDb = TenantSession):
         " from atlas.friction_patterns"
         " order by (status = 'recurring') desc, priority desc limit 1"
     ).fetchone()
+    work = db.conn.execute(
+        "select count(*) filter (where status in ('queued', 'running')) as active,"
+        " count(*) filter (where outcome = 'needs_review') as to_review from atlas.investigations"
+    ).fetchone()
     return {
+        "investigations_active": work["active"],
+        "investigations_to_review": work["to_review"],
         "pattern_count": patterns["n"],
         "recurring_count": patterns["recurring"],
         "top_pattern": top,

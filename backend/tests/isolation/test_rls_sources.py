@@ -17,6 +17,9 @@ TABLES = [
     "agent_runs",
     "friction_patterns",
     "pattern_experiences",
+    "investigations",
+    "evidence_records",
+    "chunk_embeddings",
 ]
 
 
@@ -77,6 +80,24 @@ def add_data(admin, t: dict) -> None:
         "insert into atlas.pattern_experiences (pattern_id, experience_id, organization_id,"
         " similarity, kind) values (%s,%s,%s,1,'member')",
         (pattern, record, t["org"]),
+    )
+    investigation = uuid.uuid4()
+    admin.execute(
+        "insert into atlas.investigations (id, organization_id, project_id, pattern_id,"
+        " pattern_title, pattern_description, experience_ids, started_by)"
+        " values (%s,%s,%s,%s,'t','d',%s,%s)",
+        (investigation, t["org"], t["project"], pattern, [record], t["user"]),
+    )
+    admin.execute(
+        "insert into atlas.evidence_records (organization_id, investigation_id, position,"
+        " item_key, stance, experience_id, cited_id, quote, valid, problem)"
+        " values (%s,%s,0,'f0','supports',%s,'x','q',true,'')",
+        (t["org"], investigation, record),
+    )
+    admin.execute(
+        "insert into atlas.chunk_embeddings (chunk_id, organization_id, project_id, embedding)"
+        " values (%s,%s,%s,array_fill(0, array[384])::real[]::extensions.vector)",
+        (chunk, t["org"], t["project"]),
     )
     t["source"], t["pattern"], t["record"] = source, pattern, record
 

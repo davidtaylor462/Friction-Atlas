@@ -83,6 +83,8 @@ class Dashboard(BaseModel):
     pattern_count: int
     recurring_count: int
     top_pattern: TopPattern | None
+    investigations_active: int
+    investigations_to_review: int
     recent_activity: list[Activity]
 
 
@@ -191,5 +193,42 @@ class SupportingExperience(BaseModel):
     similarity: float
 
 
+class InvestigationSummary(BaseModel):
+    id: UUID
+    project_id: UUID
+    pattern_id: UUID | None
+    pattern_title: str
+    status: str
+    stage: str
+    outcome: str | None
+    error: str | None
+    stale: bool
+    created_at: datetime
+
+
+class Citation(BaseModel):
+    item_key: str
+    stance: str
+    quote: str
+    valid: bool
+    problem: str
+    text: str | None
+    location: str | None
+    source_id: UUID | None
+    source_name: str | None
+    source_kind: str | None
+
+
+class Investigation(InvestigationSummary):
+    pattern_description: str
+    # Written only by app.investigation.check.assess.
+    report: dict | None
+    warnings: list[str]
+    input_tokens: int
+    output_tokens: int
+    citations: list[Citation]
+
+
 class PatternDetail(Pattern):
     experiences: list[SupportingExperience]
+    investigations: list[InvestigationSummary]

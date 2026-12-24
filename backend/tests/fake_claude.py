@@ -3,6 +3,8 @@
 from app.agents.client import AgentError, Reply
 from app.agents.discovery import Attached, Judged
 from app.agents.extraction import Batch
+from app.agents.investigation import Report
+from app.agents.verification import Review
 
 # Words that mark which planted problem a test sentence belongs to.
 TOPICS = ("requirements", "status", "hours")
@@ -29,7 +31,10 @@ def extraction(identifier: str, text: str) -> dict:
 
 
 class FakeClaude:
-    """Extracts by echoing the text; groups by topic word. `edit` can corrupt a reply."""
+    """Extracts by echoing the text; groups by topic word. `edit` can corrupt a reply.
+
+    Investigating, it proposes one cause it can quote and one it cannot ("understaffed").
+    """
 
     def __init__(self, edit=None, fail=None):
         self.calls, self.edit, self.fail = [], edit, fail
@@ -58,6 +63,18 @@ class FakeClaude:
                     if name != "other"
                 ]
             }
+        elif schema is Review:
+            data = {
+                "items": [
+                    {"key": i["key"], "verdict": "supported", "note": "Stand-in judgment."}
+                    for i in payload["items"]
+                ],
+                "contradictions_ignored": False,
+                "contradiction_note": "",
+                "alternatives_considered": True,
+                "sample_note": "Stand-in.",
+                "decision": "accept",
+            }
         elif schema is Attached:
             titles = {g["title"]: g["index"] for g in payload["groups"]}
             data = {
@@ -78,3 +95,46 @@ class FakeClaude:
         if self.edit:
             data = self.edit(agent, data)
         return Reply(schema.model_validate(data), "fake", 10, 5)
+
+    def run_tools(
+        self, agent, system, payload, tools, handle, schema, effort, max_turns, on_turn=None
+    ):
+        self.calls.append((agent, payload))
+        if self.fail == agent:
+            raise AgentError("The model declined the request.")
+        for purpose in ("support", "contradiction"):
+            if on_turn:
+                on_turn()
+            handle(
+                "search_evidence",
+                {"query": "requirements", "source": "all", "looking_for": purpose},
+            )
+        first = payload["records"][0]
+        quoted = [{"record_id": first["record_id"], "quote": first["text"]}]
+        invented = [{"record_id": first["record_id"], "quote": "there are not enough staff"}]
+        data = {
+            "problem_statement": "Stand-in problem statement.",
+            "problem_citations": quoted,
+            "findings": [
+                {"kind": "observation", "statement": "People report this.", "citations": quoted}
+            ],
+            "hypotheses": [
+                {
+                    "statement": "Guidance differs between places",
+                    "supporting": quoted,
+                    "contradicting": [],
+                    "missing_evidence": ["Dates of guidance changes"],
+                },
+                {
+                    "statement": "The offices are understaffed",
+                    "supporting": invented,
+                    "contradicting": [],
+                    "missing_evidence": [],
+                },
+            ],
+            "unknowns": ["How many were affected"],
+            "questions": ["Who updates the guidance?"],
+        }
+        if self.edit:
+            data = self.edit(agent, data)
+        return Reply(Report.model_validate(data), "fake", 10, 5)

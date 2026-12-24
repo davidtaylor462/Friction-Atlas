@@ -1,0 +1,13 @@
+SYNTHETIC DEMONSTRATION DOCUMENT. Invented for testing; not a real policy.
+
+City of Example service standards
+
+Each department maintains its own list of required documents. The website team updates online checklists quarterly. Counter staff work from internal guidance that departments may revise at any time.
+
+Applicants receive an acknowledgement when an application is received by post. Online submissions do not currently generate an acknowledgement or a reference number.
+
+Departments use separate record systems. Staff cannot view documents submitted to another department.
+
+Public counters open Monday to Friday from 9:00 to 15:00. Telephone booking for inspections is available from 9:00 to 11:00.
+
+The online application platform ends sessions after ten minutes of inactivity.

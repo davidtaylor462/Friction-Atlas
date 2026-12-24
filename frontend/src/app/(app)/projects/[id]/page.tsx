@@ -72,6 +72,15 @@ export default function ProjectPage() {
               Upload experiences and documents, or add one by hand.
             </span>
           </Link>
+          <Link
+            href={`/projects/${project.id}/friction`}
+            className="block max-w-md rounded-lg border bg-card p-4 hover:border-primary"
+          >
+            <span className="font-medium">Friction patterns</span>
+            <span className="block text-sm text-muted-foreground">
+              Find problems that several people report, and see the evidence.
+            </span>
+          </Link>
         </>
       )}
     </>

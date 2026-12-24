@@ -33,6 +33,14 @@ export type Me = {
 export type Dashboard = {
   project_count: number;
   experience_count: number;
+  pattern_count: number;
+  recurring_count: number;
+  top_pattern: {
+    id: string;
+    title: string;
+    status: "recurring" | "independence_unknown" | "emerging";
+    evidence_strength: string;
+  } | null;
   recent_activity: { action: string; resource_id: string; created_at: string }[];
 };
 

@@ -85,7 +85,7 @@ The brief's tables, plus:
 1. **Ingest:** parse CSV, TXT, PDF, DOCX; validate; redact; keep file and row or page.
 2. **Extract:** one structured record per experience.
 3. **Deduplicate:** exact hash, then near-match with the same submitter.
-4. **Group:** embedding similarity proposes clusters across services; Claude keeps, splits or rejects each, with reasons. Shared keywords alone never merge.
+4. **Group:** embedding similarity decides which records are read together, across services, without excluding any; Claude forms the groups and leaves out what does not belong. Shared keywords alone never merge.
 5. **Threshold:** a pattern needs at least 5 independent submitters (configurable; my starting value). Smaller groups show as "isolated or emerging".
 6. **Investigate:** Claude searches experiences and documents through read-only tools, including a separate search for contradicting evidence, and returns at least two hypotheses.
 7. **Verify:** code checks that IDs and quotes exist. A separate Claude call, without the investigator's reasoning, judges support and overreach, and can reject.

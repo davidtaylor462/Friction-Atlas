@@ -1,0 +1,129 @@
+{
+ "synthetic": true,
+ "must_find": {
+  "conflicting_requirements": [
+   "SYN-001",
+   "SYN-002",
+   "SYN-003",
+   "SYN-004",
+   "SYN-005",
+   "SYN-006",
+   "SYN-007",
+   "SYN-008",
+   "SYN-009",
+   "SYN-010",
+   "SYN-011",
+   "SYN-012",
+   "SYN-013"
+  ],
+  "no_status_updates": [
+   "SYN-014",
+   "SYN-015",
+   "SYN-016",
+   "SYN-017",
+   "SYN-018",
+   "SYN-019",
+   "SYN-020",
+   "SYN-021",
+   "SYN-022",
+   "SYN-023",
+   "SYN-024",
+   "SYN-025"
+  ],
+  "repeated_information": [
+   "SYN-026",
+   "SYN-027",
+   "SYN-028",
+   "SYN-029",
+   "SYN-030",
+   "SYN-031",
+   "SYN-032",
+   "SYN-033",
+   "SYN-034",
+   "SYN-035"
+  ],
+  "office_hours_block": [
+   "SYN-036",
+   "SYN-037",
+   "SYN-038",
+   "SYN-039",
+   "SYN-040",
+   "SYN-041",
+   "SYN-042",
+   "SYN-043",
+   "SYN-044"
+  ],
+  "online_form_failure": [
+   "SYN-045",
+   "SYN-046",
+   "SYN-047",
+   "SYN-048",
+   "SYN-049",
+   "SYN-050",
+   "SYN-051",
+   "SYN-052",
+   "SYN-053"
+  ]
+ },
+ "must_not_be_recurring": {
+  "thin": [
+   "SYN-059",
+   "SYN-060"
+  ],
+  "isolated": [
+   "SYN-061",
+   "SYN-062",
+   "SYN-063",
+   "SYN-064",
+   "SYN-065",
+   "SYN-066",
+   "SYN-067",
+   "SYN-068",
+   "SYN-069",
+   "SYN-070",
+   "SYN-071",
+   "SYN-072",
+   "SYN-073",
+   "SYN-074",
+   "SYN-075",
+   "SYN-076",
+   "SYN-077",
+   "SYN-078",
+   "SYN-079",
+   "SYN-080"
+  ],
+  "one_person_repeating": [
+   "SYN-087",
+   "SYN-088",
+   "SYN-089",
+   "SYN-090",
+   "SYN-091",
+   "SYN-092",
+   "SYN-093",
+   "SYN-094",
+   "SYN-095",
+   "SYN-096",
+   "SYN-097",
+   "SYN-098",
+   "SYN-099",
+   "SYN-100"
+  ]
+ },
+ "other": {
+  "contradictory": [
+   "SYN-054",
+   "SYN-055",
+   "SYN-056",
+   "SYN-057",
+   "SYN-058"
+  ],
+  "positive": [
+   "SYN-081",
+   "SYN-082",
+   "SYN-083",
+   "SYN-084",
+   "SYN-085",
+   "SYN-086"
+  ]
+ }
+}

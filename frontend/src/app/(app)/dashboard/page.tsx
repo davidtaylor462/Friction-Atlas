@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Empty, ErrorNotice, Loading } from "@/components/states";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Dashboard } from "@/lib/api";
+import { statusLabel } from "@/lib/patterns";
 import { useApi } from "@/lib/use-api";
 
 const ACTIONS: Record<string, string> = {
@@ -16,6 +17,8 @@ const ACTIONS: Record<string, string> = {
   "source.retried": "Processing retried",
   "experience.added": "Experience added",
   "original.viewed": "Unredacted text viewed",
+  "analysis.started": "Analysis started",
+  "analysis.completed": "Analysis completed",
 };
 
 export default function DashboardPage() {
@@ -28,20 +31,35 @@ export default function DashboardPage() {
       {error && <ErrorNotice message={error} onRetry={reload} />}
       {data && (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 sm:max-w-xl">
+          <div className="grid gap-3 sm:grid-cols-3">
             <Stat label="Projects" value={data.project_count}>
               <Link href="/projects" className="text-sm text-primary underline">
                 {data.project_count ? "View projects" : "Create your first project"}
               </Link>
             </Stat>
             <Stat label="Experiences collected" value={data.experience_count}>
-              <span className="text-sm text-muted-foreground">Not yet analyzed</span>
+              <span className="text-sm text-muted-foreground">Across all projects</span>
+            </Stat>
+            <Stat label="Friction patterns" value={data.pattern_count}>
+              <span className="text-sm text-muted-foreground">{data.recurring_count} recurring</span>
             </Stat>
           </div>
-          <Empty>
-            Friction patterns and investigations appear here once analysis is available. Nothing has
-            been analyzed yet.
-          </Empty>
+          {data.top_pattern ? (
+            <section className="grid gap-2">
+              <h2 className="text-lg font-semibold">Highest priority pattern</h2>
+              <Link
+                href={`/patterns/${data.top_pattern.id}`}
+                className="block rounded-lg border bg-card p-4 hover:border-primary"
+              >
+                <span className="font-medium break-words">{data.top_pattern.title}</span>
+                <span className="block text-sm text-muted-foreground">
+                  {statusLabel(data.top_pattern.status)} · evidence {data.top_pattern.evidence_strength}
+                </span>
+              </Link>
+            </section>
+          ) : (
+            <Empty>No friction patterns yet. Add experiences to a project, then run an analysis.</Empty>
+          )}
           <section className="grid gap-2">
             <h2 className="text-lg font-semibold">Recent activity</h2>
             {data.recent_activity.length === 0 ? (

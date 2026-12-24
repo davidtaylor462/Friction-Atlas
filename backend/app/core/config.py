@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     # Server-side only. The default is the local stack's shared, public key.
     supabase_secret_key: str = "sb_secret_N7UND0UgjKTVK-Uodkm0Hg_xSvEMPvz"
     redis_url: str = "redis://127.0.0.1:6379/0"
+    # Server-side only. Left empty, the SDK also reads the environment or an `ant` sign-in.
+    anthropic_api_key: str = ""
+    analysis_model: str = "claude-opus-5-6"
     # Changing this stops new uploads matching submitters from earlier ones.
     submitter_hash_secret: str = "local-development-only"
 

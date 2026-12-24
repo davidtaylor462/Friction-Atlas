@@ -1,4 +1,5 @@
-"""Browser check of the main user flow. Needs Chrome, plus Supabase, the API and the web app running.
+"""Browser check of the main user flow. Needs Chrome, plus Supabase, Redis, the web app, the API
+started with ANTHROPIC_API_KEY=stub (never used to call anything) and e2e/stub_worker.py.
 
     uv run --no-project --with playwright python e2e/flow.py /tmp/shots
 """
@@ -82,6 +83,38 @@ with sync_playwright() as p:
     print("redaction, discarded columns, original view, bad file and manual entry ok")
 
     page.goto(project_url)
+    page.get_by_role("link", name=re.compile("Data sources")).click()
+    rows = "".join(f"The requirements were wrong for request {n},p{n},Permits\n" for n in range(6))
+    send("requirements.csv", ("text,submitter_id,service\n" + rows).encode())
+    expect(page.get_by_text("Ready \u00b7 6 records")).to_be_visible(timeout=30000)
+    page.goto(project_url)
+    page.get_by_role("link", name=re.compile("Friction patterns")).click()
+    expect(page.get_by_text("No patterns yet.")).to_be_visible()
+    expect(page.get_by_text("sent to Anthropic")).to_be_visible()
+    page.get_by_role("button", name="Run analysis").click()
+    expect(page.get_by_text("Last analysis finished")).to_be_visible(timeout=120000)
+    pattern_link = page.get_by_role("link", name="Problem: requirements")
+    expect(pattern_link).to_be_visible()
+    page.get_by_label("Search patterns").fill("zzz")
+    expect(page.get_by_text("No pattern matches.")).to_be_visible()
+    page.get_by_label("Search patterns").fill("requirement")
+    page.screenshot(path=f"{shots}/friction.png", full_page=True)
+    pattern_link.click()
+    expect(page.get_by_role("heading", name="Supporting experiences")).to_be_visible()
+    expect(page.get_by_text("Recurring", exact=True)).to_be_visible()
+    expect(page.get_by_role("link", name="requirements.csv")).to_have_count(6)
+    expect(page.get_by_text("Not assessed").first).to_be_visible()
+    pattern_url = page.url
+    page.screenshot(path=f"{shots}/pattern.png", full_page=True)
+    page.set_viewport_size({"width": 375, "height": 740})
+    print("pattern page mobile overflow px:",
+          page.evaluate("document.documentElement.scrollWidth - window.innerWidth"))
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.goto(f"{BASE}/dashboard")
+    expect(page.get_by_text("Highest priority pattern")).to_be_visible()
+    print("analysis ran in the worker; pattern, sources, search and dashboard ok")
+
+    page.goto(project_url)
     page.get_by_role("button", name="Archive project").click()
     expect(page.get_by_role("button", name="Restore project")).to_be_visible()
     print("created, opened and archived a project")
@@ -120,6 +153,12 @@ with sync_playwright() as p:
     page.get_by_role("link", name="Projects", exact=True).click()
     expect(page.get_by_text("No projects yet.")).to_be_visible()
     assert "City Permit Services" not in page.content()
+    expected = len(problems)
+    page.goto(pattern_url)
+    expect(page.get_by_text("That pattern does not exist")).to_be_visible()
+    del problems[expected:]  # the browser logs the expected 404
+    page.goto(f"{BASE}/projects")
+    expect(page.get_by_text("No projects yet.")).to_be_visible()
     assert page.evaluate("[...document.querySelectorAll('[id]')].map(e => e.id).filter((v,i,a) => a.indexOf(v) !== i)") == []
     print("second user sees nothing of the first; no duplicate ids")
 

@@ -1,0 +1,101 @@
+reference,submitter_id,date,service,text
+SYN-001,p0-0,2026-02-11,Permit applications,The website listed two documents for my fence permit but the counter clerk demanded a third one.
+SYN-002,p0-x0,2026-03-20,Permit applications,Same problem here. The website listed two documents for my fence permit but the counter clerk demanded a third one.
+SYN-003,p0-1,2026-04-26,Permit applications,I brought everything on the online checklist and was told the list is out of date.
+SYN-004,p0-x1,2026-06-02,Permit applications,Same problem here. I brought everything on the online checklist and was told the list is out of date.
+SYN-005,p0-2,2026-07-09,Housing services,"The housing portal said a pay stub was enough, but the officer insisted on a tax return."
+SYN-006,p0-x2,2026-08-15,Housing services,"Same problem here. The housing portal said a pay stub was enough, but the officer insisted on a tax return."
+SYN-007,p0-3,2026-09-21,Housing services,Phone staff and office staff told me completely different things about what proof of residence counts.
+SYN-008,p0-4,2026-10-28,Utility services,The printed leaflet and the web page disagree about which ID is needed to open a water account.
+SYN-009,p0-5,2026-01-08,Permit applications,My contractor was given one set of requirements and I was given another for the same job.
+SYN-010,p0-6,2026-02-14,Municipal administration,"For the street vendor licence, the form asks for insurance that the instructions never mention."
+SYN-011,p0-7,2026-03-23,Housing services,I was turned away twice because the requirements I had read were not the ones the desk was using.
+SYN-012,p0-8,2026-04-29,Utility services,The email said bring a lease; at the counter they said a lease is not accepted.
+SYN-013,p0-9,2026-06-05,Public information,The call centre read me a requirements list that does not match what is posted in the lobby.
+SYN-014,p1-0,2026-07-12,Permit applications,I submitted my renovation permit six weeks ago and have no idea whether anyone has looked at it.
+SYN-015,p1-x0,2026-08-18,Permit applications,Same problem here. I submitted my renovation permit six weeks ago and have no idea whether anyone has looked at it.
+SYN-016,p1-1,2026-09-24,Housing services,There is no way to check where my housing application is. I just wait.
+SYN-017,p1-x1,2026-10-31,Housing services,Same problem here. There is no way to check where my housing application is. I just wait.
+SYN-018,p1-2,2026-01-11,Utility services,"After reporting the broken meter I heard nothing, so I called three times to ask what was happening."
+SYN-019,p1-x2,2026-02-17,Utility services,"Same problem here. After reporting the broken meter I heard nothing, so I called three times to ask what was happening."
+SYN-020,p1-3,2026-03-26,Municipal administration,My records request vanished into silence for a month with no acknowledgement.
+SYN-021,p1-4,2026-05-02,Permit applications,The tracking page says 'received' and has said that since spring.
+SYN-022,p1-5,2026-06-08,Housing services,I only found out my application was stalled because I walked in and asked.
+SYN-023,p1-6,2026-07-15,Public transportation,I applied for a reduced fare card and nobody told me if it was approved or lost.
+SYN-024,p1-7,2026-08-21,Utility services,"No reference number, no update, nothing. I do not know if my leak report exists."
+SYN-025,p1-8,2026-09-27,Municipal administration,"Each time I call about my complaint, they cannot tell me its status."
+SYN-026,p2-0,2026-11-03,Housing services,I had to give my address and household details again at every desk.
+SYN-027,p2-x0,2026-01-14,Housing services,Same problem here. I had to give my address and household details again at every desk.
+SYN-028,p2-1,2026-02-20,Utility services,I uploaded proof of identity online and then had to hand the same copy in at the office.
+SYN-029,p2-x1,2026-03-29,Utility services,Same problem here. I uploaded proof of identity online and then had to hand the same copy in at the office.
+SYN-030,p2-2,2026-05-05,Permit applications,Planning asked for the site drawings that the building office already had from me.
+SYN-031,p2-x2,2026-06-11,Permit applications,Same problem here. Planning asked for the site drawings that the building office already had from me.
+SYN-032,p2-3,2026-07-18,Municipal administration,Three departments each made me fill in the same personal details form.
+SYN-033,p2-4,2026-08-24,Public transportation,To renew my senior pass I had to re-submit documents they have held for years.
+SYN-034,p2-5,2026-09-30,Housing services,After being transferred I had to explain my whole situation from the beginning.
+SYN-035,p2-6,2026-11-06,Utility services,"Moving house meant entering identical information for water, waste and parking separately."
+SYN-036,p3-0,2026-01-17,Municipal administration,"The licence counter is only open weekday mornings, so I had to lose a shift to get there."
+SYN-037,p3-x0,2026-02-23,Municipal administration,"Same problem here. The licence counter is only open weekday mornings, so I had to lose a shift to get there."
+SYN-038,p3-1,2026-04-01,Permit applications,"Permit inspections can only be booked by phone between 9 and 11, when I am at work."
+SYN-039,p3-x1,2026-05-08,Permit applications,"Same problem here. Permit inspections can only be booked by phone between 9 and 11, when I am at work."
+SYN-040,p3-2,2026-06-14,Housing services,I used two days of unpaid leave because the housing office closes at 3pm.
+SYN-041,p3-x2,2026-07-21,Housing services,Same problem here. I used two days of unpaid leave because the housing office closes at 3pm.
+SYN-042,p3-3,2026-08-27,Utility services,You cannot set up a payment plan online and the desk shuts before I finish work.
+SYN-043,p3-4,2026-10-03,Public information,"The information desk closes over lunch, which is the only time I can visit."
+SYN-044,p3-5,2026-11-09,Municipal administration,"Nothing can be done in the evening or on Saturday, so working parents are stuck."
+SYN-045,p4-0,2026-01-20,Permit applications,The online permit form timed out and deleted everything I had typed.
+SYN-046,p4-x0,2026-02-26,Permit applications,Same problem here. The online permit form timed out and deleted everything I had typed.
+SYN-047,p4-1,2026-04-04,Housing services,The upload button on the housing application does nothing on my phone.
+SYN-048,p4-x1,2026-05-11,Housing services,Same problem here. The upload button on the housing application does nothing on my phone.
+SYN-049,p4-2,2026-06-17,Utility services,The payment page crashed twice and I could not tell if I had been charged.
+SYN-050,p4-x2,2026-07-24,Utility services,Same problem here. The payment page crashed twice and I could not tell if I had been charged.
+SYN-051,p4-3,2026-08-30,Permit applications,"The form rejects my file without saying why, so I gave up and went in person."
+SYN-052,p4-4,2026-10-06,Public transportation,The fare card website logs me out halfway through the application.
+SYN-053,p4-5,2026-11-12,Housing services,I abandoned the online application after the page froze on the third step.
+SYN-054,contra-0,2026-01-23,Public transportation,"Bus 14 is always late in the morning, at least fifteen minutes."
+SYN-055,contra-1,2026-03-01,Public transportation,"Bus 14 has been punctual every day this month, I have no complaints."
+SYN-056,contra-2,2026-04-07,Public transportation,The 14 left early and I missed it by a minute.
+SYN-057,contra-3,2026-05-14,Public transportation,"My late arrival was down to roadworks on the bridge, not the bus company."
+SYN-058,contra-4,2026-06-20,Public transportation,The arrivals board showed a bus that never came.
+SYN-059,thin-0,2026-07-27,Public information,The recorded phone message is in English only and my mother could not follow it.
+SYN-060,thin-1,2026-09-02,Housing services,No interpreter was available when I asked about my tenancy in Spanish.
+SYN-061,iso-0,2026-10-09,Public transportation,A bus shelter on Oak Road has a cracked bench.
+SYN-062,iso-1,2026-11-15,Utility services,A contractor left a pile of soil on the pavement after a pipe repair.
+SYN-063,iso-2,2026-01-26,Municipal administration,The car park ticket machine at the town hall swallowed a coin.
+SYN-064,iso-3,2026-03-04,Public information,The festival poster had the wrong start time.
+SYN-065,iso-4,2026-04-10,Permit applications,My approved permit was posted to my neighbour once.
+SYN-066,iso-5,2026-05-17,Housing services,The lift in the housing office was out of order on Tuesday.
+SYN-067,iso-6,2026-06-23,Utility services,Street light outside my house flickers at night.
+SYN-068,iso-7,2026-07-30,Public transportation,The driver was rude to a passenger with a stroller.
+SYN-069,iso-8,2026-09-05,Municipal administration,The library fine system charged me for a book I had returned.
+SYN-070,iso-9,2026-10-12,Public information,The city newsletter arrives twice.
+SYN-071,iso-10,2026-11-18,Public transportation,Lost property office never found my umbrella.
+SYN-072,iso-11,2026-01-29,Utility services,Recycling bin was not replaced after it broke.
+SYN-073,iso-12,2026-03-07,Permit applications,The inspector arrived earlier than expected and I was in the shower.
+SYN-074,iso-13,2026-04-13,Municipal administration,Parking restrictions near the school are poorly signed.
+SYN-075,iso-14,2026-05-20,Public information,The park map on the noticeboard is faded.
+SYN-076,iso-15,2026-06-26,Housing services,A repair worker forgot to close the garden gate.
+SYN-077,iso-16,2026-08-02,Public transportation,The seats on the number 3 tram are uncomfortable.
+SYN-078,iso-17,2026-09-08,Utility services,Water pressure dropped for one afternoon last week.
+SYN-079,iso-18,2026-10-15,Municipal administration,The council meeting stream had poor audio.
+SYN-080,iso-19,2026-11-21,Public information,I could not find the opening date of the new pool.
+SYN-081,pos-0,2026-02-01,Permit applications,My permit was approved in nine days and the officer was very helpful.
+SYN-082,pos-1,2026-03-10,Housing services,The new booking system for housing advice worked well for me.
+SYN-083,pos-2,2026-04-16,Utility services,Opening my water account took ten minutes and was straightforward.
+SYN-084,pos-3,2026-05-23,Public transportation,The reduced fare card arrived quickly.
+SYN-085,pos-4,2026-06-29,Public information,The person at the information desk explained everything clearly.
+SYN-086,pos-5,2026-08-05,Municipal administration,Renewing my licence online was easy this year.
+SYN-087,rep-0,2026-09-11,Public transportation,The ticket machine at Central Station will not take cards.
+SYN-088,rep-0,2026-10-18,Public transportation,The ticket machine at Central Station will not take cards.
+SYN-089,rep-0,2026-11-24,Public transportation,The ticket machine at Central Station will not take cards.
+SYN-090,rep-0,2026-02-04,Public transportation,The ticket machine at Central Station will not take cards.
+SYN-091,rep-0,2026-03-13,Public transportation,The ticket machine at Central Station will not take cards.
+SYN-092,rep-0,2026-04-19,Public transportation,The ticket machine at Central Station will not take cards.
+SYN-093,rep-0,2026-05-26,Public transportation,The ticket machine at Central Station will not take cards.
+SYN-094,rep-0,2026-07-02,Public transportation,The ticket machine at Central Station will not take cards.
+SYN-095,rep-0,2026-08-08,Public transportation,The ticket machine at Central Station will not take cards.
+SYN-096,rep-0,2026-09-14,Public transportation,The ticket machine at Central Station will not take cards.
+SYN-097,rep-0,2026-10-21,Public transportation,The ticket machine at Central Station will not take cards.
+SYN-098,rep-0,2026-11-27,Public transportation,The ticket machine at Central Station will not take cards.
+SYN-099,rep-0,2026-02-07,Public transportation,The ticket machine at Central Station will not take cards.
+SYN-100,rep-0,2026-03-16,Public transportation,The ticket machine at Central Station will not take cards.

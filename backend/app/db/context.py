@@ -1,6 +1,20 @@
 """What every database transaction needs, shared by the API and the worker."""
 
+from contextlib import contextmanager
+
+import psycopg
 from psycopg import Connection
+from psycopg.rows import dict_row
+
+from app.core.config import settings
+
+
+@contextmanager
+def transaction(org_id, user_id):
+    """For background jobs: its own connection, committed on exit."""
+    with psycopg.connect(settings.database_url, row_factory=dict_row) as conn:
+        set_context(conn, user_id, org_id, role="")
+        yield conn
 
 
 def set_context(conn: Connection, user_id, org_id, role: str) -> None:

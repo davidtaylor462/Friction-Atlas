@@ -3,9 +3,11 @@ name = "friction-atlas-api"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "anthropic>=2.25.0",
     "celery[redis]>=5.7.0",
     "en-core-web-lg",
     "fastapi>=0.168.4",
+    "fastembed>=0.10.0",
     "httpx>=0.29.0",
     "presidio-analyzer>=2.2.366",
     "psycopg-pool>=3.3.4",
@@ -15,6 +17,7 @@ dependencies = [
     "pypdf>=7.4.2",
     "python-docx>=1.2.0",
     "python-multipart>=0.0.37",
+    "scipy>=1.18.1",
     "uvicorn[standard]>=0.58.0",
 ]
 

@@ -12,6 +12,11 @@ TABLES = [
     "experience_originals",
     "document_chunks",
     "chunk_originals",
+    "experience_analyses",
+    "analysis_runs",
+    "agent_runs",
+    "friction_patterns",
+    "pattern_experiences",
 ]
 
 
@@ -42,7 +47,38 @@ def add_data(admin, t: dict) -> None:
         "insert into atlas.chunk_originals (chunk_id, organization_id, text) values (%s,%s,'x')",
         (chunk, t["org"]),
     )
-    t["source"] = source
+    run, pattern = uuid.uuid4(), uuid.uuid4()
+    admin.execute(
+        "insert into atlas.analysis_runs (id, organization_id, project_id, started_by)"
+        " values (%s,%s,%s,%s)",
+        (run, t["org"], t["project"], t["user"]),
+    )
+    admin.execute(
+        "insert into atlas.agent_runs (organization_id, project_id, run_id, agent, model, status)"
+        " values (%s,%s,%s,'extraction','x','ok')",
+        (t["org"], t["project"], run),
+    )
+    admin.execute(
+        "insert into atlas.experience_analyses (experience_id, organization_id, project_id,"
+        " summary, severity, journey_stage, is_friction, data, embedding, model, prompt_version)"
+        " values (%s,%s,%s,'s',1,'apply',true,'{}',array_fill(0, array[384])::real[]::extensions.vector,"
+        " 'x','1')",
+        (record, t["org"], t["project"]),
+    )
+    admin.execute(
+        "insert into atlas.friction_patterns (id, organization_id, project_id, title, description,"
+        " category, status, frequency, independent_submitters, unknown_independence, severity,"
+        " scores, priority, high_priority, evidence_strength, confidence, confidence_reasons,"
+        " services, journey_stages) values (%s,%s,%s,'t','d','other','emerging',1,1,0,1,'{}',0,"
+        " false,'low','low','[]','[]','[]')",
+        (pattern, t["org"], t["project"]),
+    )
+    admin.execute(
+        "insert into atlas.pattern_experiences (pattern_id, experience_id, organization_id,"
+        " similarity, kind) values (%s,%s,%s,1,'member')",
+        (pattern, record, t["org"]),
+    )
+    t["source"], t["pattern"], t["record"] = source, pattern, record
 
 
 @pytest.fixture
@@ -88,4 +124,14 @@ def test_record_cannot_point_at_another_orgs_source(two_orgs):
             "insert into atlas.experiences (organization_id, project_id, data_source_id, position,"
             " sanitized_text, source_reference) values (%s,%s,%s,9,'x','row 9')",
             (a["org"], a["project"], b["source"]),
+        )
+
+
+def test_pattern_cannot_cite_another_orgs_record(two_orgs):
+    a, b = two_orgs
+    with as_app(a["user"], a["org"]) as conn, pytest.raises(psycopg.errors.ForeignKeyViolation):
+        conn.execute(
+            "insert into atlas.pattern_experiences (pattern_id, experience_id, organization_id,"
+            " similarity, kind) values (%s,%s,%s,1,'member')",
+            (a["pattern"], b["record"], a["org"]),
         )

@@ -1,21 +1,20 @@
-"""Background processing of uploaded files.
+"""Background processing of uploads and analyses.
 
-uv run celery -A app.worker worker --concurrency 2
+uv run celery -A app.worker worker -Q celery --concurrency 2      # uploads
+uv run celery -A app.worker worker -Q analysis --concurrency 1    # analyses
 """
 
 import logging
-from contextlib import contextmanager
 from uuid import UUID
 
-import psycopg
 from billiard.exceptions import SoftTimeLimitExceeded
 from celery import Celery
-from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from app import records, storage
+from app.analysis import job
 from app.core.config import settings
-from app.db.context import audit, set_context
+from app.db.context import audit, transaction
 from app.ingestion import IngestError, parse
 
 log = logging.getLogger(__name__)
@@ -31,8 +30,15 @@ celery.conf.update(
     worker_max_memory_per_child=1_500_000,  # KiB
     worker_prefetch_multiplier=1,
     task_ignore_result=True,
+    # Analyses are long. On their own queue they cannot hold up anyone's uploads.
+    task_routes={"analyze_project": {"queue": "analysis"}},
     broker_connection_timeout=2,
-    broker_transport_options={"socket_connect_timeout": 2, "socket_timeout": 5},
+    broker_transport_options={
+        "socket_connect_timeout": 2,
+        "socket_timeout": 5,
+        # Longer than any job, or Redis hands a running one to a second worker.
+        "visibility_timeout": 7200,
+    },
 )
 
 FAILED = "Processing failed. Retry, and contact support if it happens again."
@@ -41,16 +47,9 @@ GAVE_UP = "Processing stopped unexpectedly several times. Check the file, then r
 MAX_ATTEMPTS = 3
 
 
-@contextmanager
-def _transaction(org_id, user_id):
-    with psycopg.connect(settings.database_url, row_factory=dict_row) as conn:
-        set_context(conn, user_id, org_id, role="")
-        yield conn
-
-
 def _set(org_id, user_id, source_id, **values) -> None:
     assignments = ", ".join(f"{key} = %({key})s" for key in values)
-    with _transaction(org_id, user_id) as conn:
+    with transaction(org_id, user_id) as conn:
         conn.execute(
             f"update atlas.data_sources set {assignments}, updated_at = now() where id = %(id)s",
             {**values, "id": source_id},
@@ -58,7 +57,7 @@ def _set(org_id, user_id, source_id, **values) -> None:
 
 
 def process_source(source_id: str, org_id: str, user_id: str) -> None:
-    with _transaction(org_id, user_id) as conn:
+    with transaction(org_id, user_id) as conn:
         source = conn.execute(
             "update atlas.data_sources set processing_status = 'processing', error = null,"
             " processed = 0, attempts = attempts + 1, updated_at = now() where id = %s returning *",
@@ -98,7 +97,7 @@ def _ingest(source: dict, org_id: UUID, user_id: str) -> None:
         lambda done: _set(org_id, user_id, source["id"], processed=done),
     )
 
-    with _transaction(org_id, user_id) as conn:
+    with transaction(org_id, user_id) as conn:
         # Serializes two deliveries of the same job.
         conn.execute("select 1 from atlas.data_sources where id = %s for update", (source["id"],))
         records.write(conn, source, rows)
@@ -124,3 +123,18 @@ task = celery.task(name="process_source")(process_source)
 def enqueue(source_id: str, org_id: str, user_id: str) -> None:
     """Raises if the queue cannot be reached, instead of blocking the request."""
     task.apply_async((source_id, org_id, user_id), retry=False)
+
+
+def analyze_project(run_id: str, org_id: str, user_id: str) -> None:
+    if job.analyze(run_id, org_id, user_id):
+        enqueue_analysis(run_id, org_id, user_id)
+
+
+# Every answer is saved, so a run cut off by these limits repeats no paid call when started again.
+analysis_task = celery.task(name="analyze_project", soft_time_limit=3600, time_limit=3660)(
+    analyze_project
+)
+
+
+def enqueue_analysis(run_id: str, org_id: str, user_id: str) -> None:
+    analysis_task.apply_async((run_id, org_id, user_id), retry=False)

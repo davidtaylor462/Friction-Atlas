@@ -24,6 +24,10 @@ const MESSAGES: Record<string, string> = {
   database_unavailable: "The service is temporarily unavailable. Try again shortly.",
   auth_unavailable: "The sign-in service is unavailable. Try again shortly.",
   invalid_token: "Your session has expired. Sign in again.",
+  ai_not_configured: "AI analysis is not configured on this installation.",
+  no_records: "Add experiences before running an analysis.",
+  analysis_running: "An analysis of this project is already running.",
+  pattern_not_found: "That pattern does not exist or was replaced by a newer analysis.",
 };
 
 type Options = {

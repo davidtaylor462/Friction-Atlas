@@ -68,9 +68,21 @@ class Activity(BaseModel):
     created_at: datetime
 
 
+class TopPattern(BaseModel):
+    id: UUID
+    project_id: UUID
+    title: str
+    status: str
+    priority: float
+    evidence_strength: str
+
+
 class Dashboard(BaseModel):
     project_count: int
     experience_count: int
+    pattern_count: int
+    recurring_count: int
+    top_pattern: TopPattern | None
     recent_activity: list[Activity]
 
 
@@ -117,3 +129,67 @@ class ExperienceCreate(BaseModel):
     submitter_ref: Text = ""
     occurred_on: date | None = None
     attested: Literal[True]
+
+
+class AnalysisRun(BaseModel):
+    id: UUID
+    status: str
+    stage: str
+    processed: int
+    total: int
+    error: str | None
+    stale: bool
+    warnings: list[str]
+    skipped_count: int
+    pattern_count: int
+    input_tokens: int
+    output_tokens: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class AnalysisState(BaseModel):
+    configured: bool
+    record_count: int
+    analyzed_count: int
+    run: AnalysisRun | None
+
+
+class Pattern(BaseModel):
+    id: UUID
+    project_id: UUID
+    title: str
+    description: str
+    category: str
+    status: str
+    frequency: int
+    independent_submitters: int
+    unknown_independence: int
+    severity: float
+    scores: dict[str, float | None]
+    priority: float
+    high_priority: bool
+    evidence_strength: str
+    confidence: str
+    confidence_reasons: list[str]
+    services: list[str]
+    journey_stages: list[str]
+    created_at: datetime
+
+
+class SupportingExperience(BaseModel):
+    id: UUID
+    text: str
+    summary: str
+    location: str
+    source_id: UUID
+    source_name: str
+    service: str | None
+    occurred_on: date | None
+    has_submitter: bool
+    kind: str
+    similarity: float
+
+
+class PatternDetail(Pattern):
+    experiences: list[SupportingExperience]

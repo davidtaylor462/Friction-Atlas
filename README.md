@@ -3,8 +3,10 @@
 Social friction intelligence: find recurring problems people have with institutions, and
 investigate them with traceable evidence.
 
-**Status: milestone 2 of 7.** Registration, organizations, projects, tenant isolation, audit log,
-data upload (CSV, TXT, PDF, DOCX), manual entry and redaction work. AI analysis is not built yet.
+**Status: milestone 3 of 7, not yet accepted.** Data upload and redaction work, and AI analysis
+(extraction, duplicate detection, grouping, scoring, pattern pages) is built and tested with a
+stand-in for Claude. **It has not yet been run against the real Claude API**, so how good its
+patterns are is unmeasured. Investigation comes next.
 
 - [Design and milestones](docs/superpowers/specs/2026-12-23-friction-atlas-design.md)
 
@@ -13,7 +15,8 @@ data upload (CSV, TXT, PDF, DOCX), manual entry and redaction work. AI analysis 
 Docker, [Supabase CLI](https://supabase.com/docs/guides/local-development), Python 3.12,
 [uv](https://docs.astral.sh/uv/), Node 24, pnpm, Redis.
 
-The first `uv sync` downloads a language model of about 380 MB, used for redaction.
+The first `uv sync` downloads a language model of about 380 MB, used for redaction. The first
+analysis downloads an embedding model of about 130 MB.
 
 ## Run locally
 
@@ -28,7 +31,8 @@ uv run uvicorn app.main:app --port 8000
 
 # 3. Queue and background worker, each in another terminal
 redis-server --bind 127.0.0.1
-cd backend && uv run celery -A app.worker worker --concurrency 2
+cd backend && uv run celery -A app.worker worker -Q celery --concurrency 2     # uploads
+cd backend && uv run celery -A app.worker worker -Q analysis --concurrency 1   # analyses
 
 # 4. Web app on http://localhost:3000, in another terminal
 cd frontend
@@ -40,13 +44,46 @@ pnpm dev
 The local Supabase stack listens on all network interfaces with shared default keys. Do not run
 it on an untrusted network, and stop it with `supabase stop` when done.
 
+## AI analysis
+
+Uploading and redaction need no AI account. Analysis needs a Claude API credential: sign in with
+`ant auth login` ([ant CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart)),
+or copy `backend/.env.example` to `backend/.env` and set `ANTHROPIC_API_KEY`. Restart the API and
+the worker afterwards.
+
+- Only redacted text is sent. The default model, `claude-opus-5-6`, requires 30-day data
+  retention; organizations with zero data retention need a different `ANALYSIS_MODEL`.
+- If the model declines a request, Anthropic's server-side fallback may answer with another
+  model. The model that answered is recorded for every call.
+- Each record is read once. A later run sends only new records, then regroups. An identical
+  request is answered from the saved result, so retries and unchanged reruns are not paid twice.
+- A run longer than 45 minutes hands over to a new job and carries on.
+- Projects up to 10,000 records are accepted, but nothing that large has been timed.
+- Above 120 records, grouping happens in batches. Lone reports are matched to groups afterwards,
+  but a problem spread very thinly across batches can still be missed.
+- A problem is "recurring" when 5 different submitters report it (project setting
+  `min_independent`).
+
+### Demo data and evaluation
+
+[demo/](demo/) holds 100 **synthetic** records and a policy document, all invented. Upload
+`synthetic-demo-experiences.csv` to a project to try the analysis. `answer_key.json` records
+what was planted and is never loaded by the application.
+
+```sh
+cd backend && uv run python -m evals.run   # real API calls, which cost money
+```
+
 ## Test
 
 ```sh
 supabase db reset                       # erases local data
 (cd backend && uv run pytest && uv run ruff check .)
 (cd frontend && pnpm test && pnpm lint && pnpm build)
-uv run --no-project --with playwright python e2e/flow.py   # with everything above running
+# Browser check: run the web app as above, but start the API with ANTHROPIC_API_KEY=stub and
+# replace the worker with the test-only one, so no real API call is made:
+(cd backend && uv run python ../e2e/stub_worker.py)
+uv run --no-project --with playwright python e2e/flow.py
 ```
 
 ## How data stays separated
@@ -63,6 +100,7 @@ uv run --no-project --with playwright python e2e/flow.py   # with everything abo
 - Redaction runs locally and **will miss some personal data**, especially unusual names and
   non-US formats. Remove what you can before uploading.
 - English only.
+- Uploaded documents are stored but not yet analyzed.
 
 ## Before any hosted deployment
 

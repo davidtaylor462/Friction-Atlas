@@ -51,8 +51,9 @@ def test_cannot_update_or_delete_other_orgs_project(two_orgs, admin):
             "update atlas.projects set name = 'hijacked' where id = %s", (b["project"],)
         )
         assert cur.rowcount == 0
-    with as_app(a["user"], a["org"]) as conn, pytest.raises(psycopg.errors.InsufficientPrivilege):
-        conn.execute("delete from atlas.projects where id = %s", (b["project"],))
+    with as_app(a["user"], a["org"]) as conn:
+        cur = conn.execute("delete from atlas.projects where id = %s", (b["project"],))
+        assert cur.rowcount == 0
 
 
 @pytest.mark.parametrize("table", TABLES)

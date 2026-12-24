@@ -22,6 +22,8 @@ TABLES = [
     "reports",
     "evidence_records",
     "chunk_embeddings",
+    "invitations",
+    "opportunities",
 ]
 
 
@@ -110,6 +112,16 @@ def add_data(admin, t: dict) -> None:
         "insert into atlas.chunk_embeddings (chunk_id, organization_id, project_id, embedding)"
         " values (%s,%s,%s,array_fill(0, array[384])::real[]::extensions.vector)",
         (chunk, t["org"], t["project"]),
+    )
+    admin.execute(
+        "insert into atlas.opportunities (organization_id, investigation_id, report_version,"
+        " data, score) values (%s, %s, 1, '{}', 0)",
+        (t["org"], investigation),
+    )
+    admin.execute(
+        "insert into atlas.invitations (organization_id, email, role, invited_by)"
+        " values (%s, %s, 'viewer', %s)",
+        (t["org"], f"{uuid.uuid4().hex}@example.test", t["user"]),
     )
     t["source"], t["pattern"], t["record"] = source, pattern, record
 

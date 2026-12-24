@@ -1,3 +1,4 @@
+import type { RelatedPattern } from "./insight";
 import type { InvestigationSummary } from "./investigations";
 
 export type Pattern = {
@@ -22,6 +23,7 @@ export type Pattern = {
 };
 
 export type PatternDetail = Pattern & {
+  related: RelatedPattern[];
   investigations: InvestigationSummary[];
   experiences: {
     id: string;

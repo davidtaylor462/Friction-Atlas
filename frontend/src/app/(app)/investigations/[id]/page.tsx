@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { useMe } from "@/components/auth-gate";
 import { ExportButtons } from "@/components/export-buttons";
+import { ProposalPanel } from "@/components/proposal-panel";
 import { Approval, ItemReview, type Send } from "@/components/review-controls";
 import { Empty, ErrorNotice, Loading } from "@/components/states";
 import { apiFetch } from "@/lib/api";
@@ -215,6 +216,12 @@ function Report({
           out.
         </p>
       </Section>
+
+      {data.review_status === "approved" && !data.evidence_lost && (
+        <Section title="Proposed improvements">
+          <ProposalPanel investigationId={data.id} writer={writer} />
+        </Section>
+      )}
 
       <Section title="Approval and report">
         {data.evidence_lost && (

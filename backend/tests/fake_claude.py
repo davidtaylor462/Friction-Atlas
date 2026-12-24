@@ -4,6 +4,7 @@ from app.agents.client import AgentError, Reply
 from app.agents.discovery import Attached, Judged
 from app.agents.extraction import Batch
 from app.agents.investigation import Report
+from app.agents.opportunity import Proposals
 from app.agents.verification import Review
 
 # Words that mark which planted problem a test sentence belongs to.
@@ -74,6 +75,26 @@ class FakeClaude:
                 "alternatives_considered": True,
                 "sample_note": "Stand-in.",
                 "decision": "accept",
+            }
+        elif schema is Proposals:
+            proposal = {
+                "title": "One shared list of requirements",
+                "action": "Publish one list and date every change.",
+                "expected_benefit": "Fewer repeat visits.",
+                "responsible": "Permit office",
+                "resources": "Staff time",
+                "risks": "The list can go out of date.",
+                "measurement": "Reports of wrong requirements per month.",
+                "impact": "high",
+                "complexity": "low",
+                "cost": "low",
+                "time": "moderate",
+            }
+            data = {
+                "opportunities": [
+                    {**proposal, "based_on": ["h0"]},
+                    {**proposal, "title": "Hire more staff", "based_on": ["h1"]},
+                ]
             }
         elif schema is Attached:
             titles = {g["title"]: g["index"] for g in payload["groups"]}

@@ -3,11 +3,11 @@
 Social friction intelligence: find recurring problems people have with institutions, and
 investigate them with traceable evidence.
 
-**Status: milestone 5 of 7; 3 and 4 not yet accepted.** Upload, redaction, AI analysis,
-investigation with independent verification, human review, report export and the dashboard are
-built and tested with a stand-in for Claude. **Nothing has been run against the real Claude API**,
-so the quality of its patterns, hypotheses and verification is unmeasured. Opportunities, the map,
-settings and data retention come next.
+**Status: milestone 6 of 7; 3 and 4 not yet accepted.** Upload, redaction, AI analysis,
+investigation with independent verification, human review, report export, proposed improvements,
+the friction map, settings, retention and deletion are built and tested with a stand-in for
+Claude. **Nothing has been run against the real Claude API**, so the quality of its patterns,
+hypotheses, verification and proposals is unmeasured. Security review and deployment come next.
 
 - [Design and milestones](docs/superpowers/specs/2026-12-23-friction-atlas-design.md)
 
@@ -32,7 +32,7 @@ uv run uvicorn app.main:app --port 8000
 
 # 3. Queue and background worker, each in another terminal
 redis-server --bind 127.0.0.1
-cd backend && uv run celery -A app.worker worker -Q celery --concurrency 2     # uploads
+cd backend && uv run celery -A app.worker worker -Q celery --concurrency 2 -B  # uploads, retention
 cd backend && uv run celery -A app.worker worker -Q analysis --concurrency 1   # analyses
 
 # 4. Web app on http://localhost:3000, in another terminal
@@ -91,6 +91,35 @@ downloaded file is a copy outside the application: deleting data does not reach 
 The PDF font covers Latin, Greek and Cyrillic (DejaVu, licence in
 `backend/app/report/fonts/LICENSE`); other characters print as a visible mark, and the HTML
 export shows any script.
+
+### Opportunities and the map
+
+On an approved investigation, an admin or analyst can ask for proposed improvements. The model is
+given only the approved items, in the reviewer's wording. Code drops any proposal that is not tied
+to one, and ranks the rest from the model's estimates of impact, complexity, cost and time, the
+number of people affected and the strength of the evidence. A proposal resting only on findings,
+which carry no confidence rating, shows "not rated" and is ranked on the other terms. Accepting or dismissing a proposal
+records a decision; nothing is carried out. Proposals are marked out of date when the approval
+they came from no longer stands.
+
+A project's **friction map** shows the reports in its patterns by service and journey stage.
+Pattern pages list other patterns that share people, a service and stage, or similar wording.
+Neither says that one problem causes another.
+
+### Members, retention and deletion
+
+Admins invite people by email address under **Settings**. No email is sent: the person registers
+with that address and accepts. An invitation is matched on the address, so **a hosted
+installation must require email confirmation**, or anyone who knows an invited address could
+claim it. Removing or demoting an admin withdraws the invitations they sent.
+
+Admins can delete a data source or a project, after a preview of what goes with it. Deleting a
+source also deletes the patterns built on its records, every investigation that read one of them
+(approved ones too, with their reports and proposals), and saved AI replies that could repeat its
+text. It cannot be undone, and does not reach downloaded files or database backups.
+
+A retention period, set under **Settings**, deletes data sources that many days after upload. It
+runs hourly, on the worker started with `-B`.
 
 ### Demo data and evaluation
 

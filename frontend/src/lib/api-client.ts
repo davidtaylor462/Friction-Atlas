@@ -39,6 +39,17 @@ const MESSAGES: Record<string, string> = {
   not_approved: "A person has to approve this before it can be exported.",
   evidence_deleted: "Something the AI read has been deleted. Investigate again to report on this.",
   same_wording: "That is the AI's own wording. Use Approve AI wording instead.",
+  deletion_busy: "Processing or an analysis is still running here. Wait for it to finish.",
+  last_admin: "An organization needs at least one admin.",
+  already_invited: "That email address has already been invited.",
+  already_member: "That email address is already a member.",
+  invitation_waiting: "You have an invitation waiting. Reload the page to see it.",
+  invitation_not_found: "That invitation no longer exists.",
+  member_not_found: "That member is no longer part of the organization.",
+  retention_would_delete: "The number of sources that would be deleted has changed. Check it again.",
+  opportunity_stale: "The report behind this proposal changed. Write new proposals.",
+  opportunity_not_found: "That proposal no longer exists.",
+  opportunities_running: "Proposals are already being written.",
   pattern_not_found: "That pattern does not exist or was replaced by a newer analysis.",
 };
 

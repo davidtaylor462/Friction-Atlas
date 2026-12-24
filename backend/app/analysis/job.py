@@ -119,6 +119,12 @@ class Recorded:
         tokens = (reply.input_tokens, reply.output_tokens) if reply else (0, 0)
         output = Jsonb(reply.data.model_dump()) if reply else None
         with self.run.transaction() as conn:
+            # Locked so a deletion cannot fail the run between this check and the insert.
+            if not conn.execute(
+                "select 1 from atlas.analysis_runs where id = %s and status = 'running' for update",
+                (self.run.id,),
+            ).fetchone():
+                raise Superseded
             conn.execute(
                 "insert into atlas.agent_runs (organization_id, project_id, run_id, agent, model,"
                 " status, input_ids, output, error, input_tokens, output_tokens, request_hash)"

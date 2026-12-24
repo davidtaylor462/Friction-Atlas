@@ -27,6 +27,21 @@ const ACTIONS: Record<string, string> = {
   "investigation.approved": "Investigation approved",
   "investigation.rejected": "Investigation rejected",
   "report.exported": "Report exported",
+  "source.deleted": "Data source deleted",
+  "source.expired": "Data source removed by retention",
+  "project.deleted": "Project deleted",
+  "project.settings_changed": "Project scoring changed",
+  "settings.updated": "Organization settings changed",
+  "member.invited": "Member invited",
+  "member.joined": "Member joined",
+  "member.role_changed": "Member role changed",
+  "member.removed": "Member removed",
+  "invitation.withdrawn": "Invitation withdrawn",
+  "opportunities.requested": "Proposals requested",
+  "opportunities.proposed": "Proposals written",
+  "opportunity.accepted": "Proposal accepted",
+  "opportunity.dismissed": "Proposal dismissed",
+  "opportunity.proposed": "Proposal reopened",
 };
 
 export default function DashboardPage() {

@@ -62,6 +62,29 @@ export default function PatternPage() {
             </ul>
           </section>
 
+          <section className="grid gap-2">
+            <h2 className="text-lg font-semibold">Related patterns</h2>
+            {data.related.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No other pattern shares its people, service or wording.
+              </p>
+            ) : (
+              <ul className="divide-y rounded-lg border bg-card">
+                {data.related.map((other) => (
+                  <li key={other.id} className="px-4 py-3 text-sm break-words">
+                    <Link href={`/patterns/${other.id}`} className="font-medium text-primary underline">
+                      {other.title}
+                    </Link>
+                    <span className="block text-muted-foreground">{other.reasons.join(" ")}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="text-xs text-muted-foreground">
+              Related does not mean that one causes the other.
+            </p>
+          </section>
+
           <InvestigationPanel
             patternId={data.id}
             projectId={data.project_id}

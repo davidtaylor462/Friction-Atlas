@@ -272,7 +272,7 @@ def _save(
         current = conn.execute(
             "select status from atlas.investigations where id = %s for update", (job.id,)
         ).fetchone()
-        if current["status"] != "running":
+        if current is None or current["status"] != "running":
             raise Superseded
         conn.execute("delete from atlas.evidence_records where investigation_id = %s", (job.id,))
         # Which table each cited ID belongs to; an invented one belongs to neither.

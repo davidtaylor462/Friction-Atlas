@@ -2,7 +2,7 @@ from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, StringConstraints, field_validator, model_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
 # PostgreSQL text cannot hold NUL, so reject it here instead of failing in the database.
 _NO_NUL = r"^[^\x00]*$"
@@ -18,18 +18,27 @@ class Organization(BaseModel):
     industry: str
 
 
+class Offer(BaseModel):
+    id: UUID
+    organization_name: str
+    role: str
+
+
 class Me(BaseModel):
     id: UUID
     email: str
     name: str
     role: str | None
     organization: Organization | None
+    invitations: list[Offer]
 
 
 class OrganizationCreate(BaseModel):
     name: Name
     organization_name: Name
     industry: Name
+    # Set once the person has been shown their invitations and chose not to take one.
+    decline_invitations: bool = False
 
 
 class ProjectCreate(BaseModel):
@@ -123,6 +132,14 @@ class Source(BaseModel):
     warnings: list[str]
     redactions: dict[str, int]
     created_at: datetime
+
+
+class DeletionCounts(BaseModel):
+    sources: int
+    records: int
+    patterns: int
+    investigations: int
+    reports: int
 
 
 class Record(BaseModel):
@@ -285,6 +302,146 @@ class Investigation(InvestigationSummary):
     evidence_lost: bool
 
 
+class RelatedPattern(BaseModel):
+    id: UUID
+    title: str
+    status: str
+    reasons: list[str]
+
+
+class MapPattern(BaseModel):
+    id: UUID
+    title: str
+    status: str
+
+
+class MapCell(BaseModel):
+    service: str
+    stage: str
+    reports: int
+    people: int
+    severity: float
+    patterns: list[MapPattern]
+
+
+class FrictionMap(BaseModel):
+    services: list[str]
+    stages: list[str]
+    categories: list[str]
+    cells: list[MapCell]
+
+
 class PatternDetail(Pattern):
+    related: list[RelatedPattern]
     experiences: list[SupportingExperience]
     investigations: list[InvestigationSummary]
+
+
+Role = Literal["admin", "analyst", "viewer"]
+
+
+class OrganizationSettings(BaseModel):
+    name: str
+    industry: str
+    retention_days: int | None
+
+
+class Member(BaseModel):
+    id: UUID
+    name: str
+    email: str
+    role: str
+
+
+class Invitation(BaseModel):
+    id: UUID
+    email: str
+    role: str
+
+
+class AiSettings(BaseModel):
+    configured: bool
+    model: str
+
+
+class Settings(BaseModel):
+    organization: OrganizationSettings
+    members: list[Member]
+    invitations: list[Invitation]
+    ai: AiSettings
+
+
+class SettingsUpdate(BaseModel):
+    name: Name | None = None
+    industry: Name | None = None
+    retention_days: Annotated[int, Field(ge=1, le=36500)] | None = None
+    confirm_deletion: int | None = None
+
+
+class InvitationCreate(BaseModel):
+    email: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, max_length=320, pattern=r"^[^@\s\x00]+@[^@\s\x00]+$"
+        ),
+    ]
+    role: Role
+
+
+class JoinOrganization(BaseModel):
+    name: Name
+
+
+class MemberUpdate(BaseModel):
+    role: Role
+
+
+Weight = Annotated[float, Field(ge=0, le=1)]
+Component = Literal["frequency", "severity", "reach", "persistence", "actionability", "equity"]
+
+
+class ProjectSettings(BaseModel):
+    weights: dict[Component, Weight]
+    min_independent: Annotated[int, Field(ge=2, le=100)]
+
+    @field_validator("weights")
+    @classmethod
+    def something_must_count(cls, weights):
+        # Equity is never assessed, so a weight on it alone would rank nothing.
+        if not any(v for k, v in weights.items() if k != "equity"):
+            raise ValueError("give at least one score a weight above zero")
+        return weights
+
+
+class Opportunity(BaseModel):
+    id: UUID
+    investigation_id: UUID
+    project_id: UUID
+    pattern_title: str
+    status: str
+    stale: bool
+    title: str
+    action: str
+    expected_benefit: str
+    responsible: str
+    resources: str
+    risks: str
+    measurement: str
+    impact: str
+    complexity: str
+    cost: str
+    time: str
+    based_on: list[str]
+    people_affected: int
+    evidence_strength: str
+    score: float
+
+
+class OpportunityState(BaseModel):
+    status: str | None
+    error: str | None
+    items: list[Opportunity]
+
+
+class OpportunityDecision(BaseModel):
+    status: Literal["proposed", "accepted", "dismissed"]

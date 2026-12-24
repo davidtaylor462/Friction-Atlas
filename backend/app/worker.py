@@ -5,18 +5,20 @@ uv run celery -A app.worker worker -Q analysis --concurrency 1    # analyses
 """
 
 import logging
+from datetime import timedelta
 from uuid import UUID
 
 from billiard.exceptions import SoftTimeLimitExceeded
 from celery import Celery
 from psycopg.types.json import Jsonb
 
-from app import records, storage
+from app import deletion, records, storage
 from app.analysis import job
 from app.core.config import settings
 from app.db.context import audit, transaction
 from app.ingestion import IngestError, parse
 from app.investigation import job as investigation_job
+from app.opportunity import job as opportunity_job
 
 log = logging.getLogger(__name__)
 
@@ -35,7 +37,10 @@ celery.conf.update(
     task_routes={
         "analyze_project": {"queue": "analysis"},
         "investigate_pattern": {"queue": "analysis"},
+        "propose_opportunities": {"queue": "analysis"},
     },
+    # Run by `celery -B` on the uploads worker.
+    beat_schedule={"retention": {"task": "apply_retention", "schedule": timedelta(hours=1)}},
     broker_connection_timeout=2,
     broker_transport_options={
         "socket_connect_timeout": 2,
@@ -64,7 +69,9 @@ def process_source(source_id: str, org_id: str, user_id: str) -> None:
     with transaction(org_id, user_id) as conn:
         source = conn.execute(
             "update atlas.data_sources set processing_status = 'processing', error = null,"
-            " processed = 0, attempts = attempts + 1, updated_at = now() where id = %s returning *",
+            " processed = 0, attempts = attempts + 1, updated_at = now() where id = %s"
+            # A second delivery of a finished job would give the records new ids.
+            " and processing_status in ('queued', 'processing') returning *",
             (source_id,),
         ).fetchone()
     if source is None:
@@ -103,7 +110,12 @@ def _ingest(source: dict, org_id: UUID, user_id: str) -> None:
 
     with transaction(org_id, user_id) as conn:
         # Serializes two deliveries of the same job.
-        conn.execute("select 1 from atlas.data_sources where id = %s for update", (source["id"],))
+        current = conn.execute(
+            "select processing_status from atlas.data_sources where id = %s for update",
+            (source["id"],),
+        ).fetchone()
+        if current is None or current["processing_status"] != "processing":
+            return
         records.write(conn, source, rows)
         conn.execute(
             "update atlas.data_sources set processing_status = 'ready', processed = %s,"
@@ -152,3 +164,38 @@ investigation_task = celery.task(name="investigate_pattern", soft_time_limit=360
 
 def enqueue_investigation(investigation_id: str, org_id: str, user_id: str) -> None:
     investigation_task.apply_async((investigation_id, org_id, user_id), retry=False)
+
+
+def apply_retention() -> None:
+    """Delete sources older than their organization allows, with all that was made from them."""
+    with transaction(None, "00000000-0000-0000-0000-000000000000") as conn:
+        expired = conn.execute("select * from atlas.expired_sources()").fetchall()
+    for row in expired:
+        org, user = row["organization_id"], row["admin_id"]
+        try:
+            with transaction(org, user) as conn:
+                source = conn.execute(
+                    # Asked again here: an admin may have changed the period since the list.
+                    "select s.project_id from atlas.data_sources s"
+                    " join atlas.organizations o on o.id = s.organization_id where s.id = %s"
+                    " and s.created_at < now() - make_interval(days => o.retention_days)",
+                    (row["source_id"],),
+                ).fetchone()
+                if source:
+                    deletion.delete(conn, source["project_id"], [row["source_id"]])
+                    audit(conn, org, user, "source.expired", "data_source", row["source_id"])
+        except deletion.Busy:
+            log.info("source %s is in use; it will be deleted next time", row["source_id"])
+        except Exception:
+            log.exception("could not apply retention to source %s", row["source_id"])
+
+
+retention_task = celery.task(name="apply_retention")(apply_retention)
+
+
+propose_opportunities = opportunity_job.run
+opportunity_task = celery.task(name="propose_opportunities")(propose_opportunities)
+
+
+def enqueue_opportunities(investigation_id: str, org_id: str, user_id: str) -> None:
+    opportunity_task.apply_async((investigation_id, org_id, user_id), retry=False)

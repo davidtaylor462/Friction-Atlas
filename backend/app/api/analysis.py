@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Query
 from psycopg.errors import UniqueViolation
 
 from app.agents.client import is_configured
+from app.api.insight import related_patterns
 from app.api.investigations import related
 from app.db.session import TenantDb, TenantSession, require_role
 from app.schemas import AnalysisState, Pattern, PatternDetail
@@ -65,6 +66,8 @@ def read_analysis(project_id: UUID, db: TenantDb = TenantSession):
 
 @router.post("/projects/{project_id}/analysis", response_model=AnalysisState, status_code=202)
 def start_analysis(project_id: UUID, db: TenantDb = Writer):
+    # Shared lock: a deletion of this project's data waits for us, or we see its result.
+    db.conn.execute("select 1 from atlas.projects where id = %s for share", (project_id,))
     if _project(db, project_id) == "archived":
         raise HTTPException(409, "project_archived")
     if not is_configured():
@@ -138,4 +141,9 @@ def get_pattern(pattern_id: UUID, db: TenantDb = TenantSession):
         " where p.pattern_id = %s order by p.kind desc, p.similarity desc, e.position",
         (pattern_id,),
     ).fetchall()
-    return {**pattern, "experiences": experiences, "investigations": related(db, pattern)}
+    return {
+        **pattern,
+        "experiences": experiences,
+        "investigations": related(db, pattern),
+        "related": related_patterns(db, pattern),
+    }

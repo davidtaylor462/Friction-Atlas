@@ -64,10 +64,34 @@ function Membership({ children }: { children: React.ReactNode }) {
 function FinishSetup({ me, onDone }: { me: Me; onDone: () => void }) {
   return (
     <AuthPage title="Finish setting up your organization">
+      {me.invitations.map((offer) => (
+        <section key={offer.id} className="grid gap-3 rounded-lg border bg-card p-4">
+          <p>
+            You were invited to join <strong>{offer.organization_name}</strong> as {offer.role}.
+          </p>
+          <SubmitForm
+            action={`Join ${offer.organization_name}`}
+            onSubmit={async (values) => {
+              await apiFetch(`/invitations/${offer.id}/accept`, {
+                method: "POST",
+                body: JSON.stringify(values),
+              });
+              onDone();
+            }}
+          >
+            <Field label="Your name" name="name" defaultValue={me.name} maxLength={200} />
+          </SubmitForm>
+        </section>
+      ))}
+      {me.invitations.length > 0 && <p className="text-sm">Or create your own organization:</p>}
       <SubmitForm
         action="Create organization"
         onSubmit={async (values) => {
-          await apiFetch("/organizations", { method: "POST", body: JSON.stringify(values) });
+          await apiFetch("/organizations", {
+            method: "POST",
+            // Any invitations are listed above, so creating one now is a choice.
+            body: JSON.stringify({ ...values, decline_invitations: me.invitations.length > 0 }),
+          });
           onDone();
         }}
       >

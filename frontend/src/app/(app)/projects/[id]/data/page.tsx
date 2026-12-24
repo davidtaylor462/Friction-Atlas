@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useMe } from "@/components/auth-gate";
+import { DeleteButton } from "@/components/delete-button";
 import { Field } from "@/components/field";
 import { SubmitForm } from "@/components/forms";
 import { SourceStatus } from "@/components/source-status";
@@ -78,6 +79,13 @@ export default function DataPage() {
                       Retry
                     </Button>
                   )}
+                {me.role === "admin" && (
+                  <DeleteButton
+                    path={`/sources/${source.id}`}
+                    what={source.source_name}
+                    onDeleted={reload}
+                  />
+                )}
               </div>
             </li>
           ))}

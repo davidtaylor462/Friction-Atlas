@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { useMe } from "@/components/auth-gate";
+import { DeleteButton } from "@/components/delete-button";
 import { ErrorNotice, Loading } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { apiFetch, type Project } from "@/lib/api";
@@ -13,6 +14,7 @@ import { useApi } from "@/lib/use-api";
 export default function ProjectPage() {
   const { id } = useParams<{ id: string }>();
   const me = useMe();
+  const router = useRouter();
   const { data: project, error, loading, reload } = useApi<Project>(
     `/projects/${encodeURIComponent(id)}`,
   );
@@ -81,6 +83,25 @@ export default function ProjectPage() {
               Find problems that several people report, and see the evidence.
             </span>
           </Link>
+          <Link
+            href={`/projects/${project.id}/map`}
+            className="block max-w-md rounded-lg border bg-card p-4 hover:border-primary"
+          >
+            <span className="font-medium">Friction map</span>
+            <span className="block text-sm text-muted-foreground">
+              See where in each service the problems are reported.
+            </span>
+          </Link>
+          {me.role === "admin" && (
+            <div className="justify-self-start">
+              <DeleteButton
+                path={`/projects/${project.id}`}
+                what={`project ${project.name}`}
+                label="Delete project"
+                onDeleted={() => router.replace("/projects")}
+              />
+            </div>
+          )}
         </>
       )}
     </>

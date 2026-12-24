@@ -6,7 +6,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from psycopg import OperationalError
 
-from app.api import activity, analysis, investigations, me, projects, reviews, sources
+from app.api import (
+    activity,
+    analysis,
+    governance,
+    insight,
+    investigations,
+    me,
+    opportunities,
+    projects,
+    reviews,
+    sources,
+)
+from app.api import settings as settings_api
 from app.core.config import settings
 from app.core.limits import BodyLimit
 from app.db.session import pool
@@ -24,10 +36,22 @@ app.add_middleware(BodyLimit)  # added first, so CORS wraps it and the browser c
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
-    allow_methods=["GET", "POST", "PATCH"],
+    allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
-for module in (me, projects, sources, analysis, investigations, reviews, activity):
+for module in (
+    me,
+    projects,
+    sources,
+    analysis,
+    investigations,
+    reviews,
+    governance,
+    settings_api,
+    insight,
+    opportunities,
+    activity,
+):
     app.include_router(module.router)
 
 

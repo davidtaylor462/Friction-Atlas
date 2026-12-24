@@ -29,6 +29,7 @@ export type Me = {
   name: string;
   role: "admin" | "analyst" | "viewer" | null;
   organization: { id: string; name: string; industry: string } | null;
+  invitations: { id: string; organization_name: string; role: string }[];
 };
 
 type TopPattern = {

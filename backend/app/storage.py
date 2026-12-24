@@ -33,3 +33,23 @@ def put(path: str, data: bytes) -> None:
 
 def get(path: str) -> bytes:
     return _request("GET", path).content
+
+
+def delete(path: str) -> None:
+    """A file that is already gone counts as deleted."""
+    try:
+        _request("DELETE", path)
+    except StorageError as exc:
+        if not _missing(exc.__cause__):
+            raise
+
+
+def _missing(error: BaseException | None) -> bool:
+    """Only the service saying this object does not exist. A wrong key also gets "not found",
+    for the bucket, and must not pass."""
+    if not isinstance(error, httpx.HTTPStatusError):
+        return False
+    try:
+        return error.response.json()["error"] == "not_found"
+    except (ValueError, KeyError, TypeError):
+        return False

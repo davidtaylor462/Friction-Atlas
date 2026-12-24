@@ -99,7 +99,7 @@ def load(db: TenantDb, investigation_id: UUID) -> dict:
 def start(pattern_id: UUID, db: TenantDb = Writer):
     pattern = db.conn.execute(
         "select f.*, p.status as project_status from atlas.friction_patterns f"
-        " join atlas.projects p on p.id = f.project_id where f.id = %s",
+        " join atlas.projects p on p.id = f.project_id where f.id = %s for share of p",
         (pattern_id,),
     ).fetchone()
     if pattern is None:

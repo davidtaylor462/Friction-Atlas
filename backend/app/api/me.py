@@ -20,11 +20,20 @@ def me(db: UserDb = UserSession):
         organization = db.conn.execute(
             "select id, name, industry from atlas.organizations where id = %s", (db.org_id,)
         ).fetchone()
-    return {**result, "organization": organization}
+    invitations = []
+    if not organization and who.email:
+        invitations = db.conn.execute(
+            "select * from atlas.my_invitations(%s)", (who.email,)
+        ).fetchall()
+    return {**result, "organization": organization, "invitations": invitations}
 
 
 @router.post("/organizations", status_code=201)
 def register_organization(body: OrganizationCreate, db: UserDb = UserSession):
+    email = db.identity.email
+    asked = body.decline_invitations or db.org_id or not email
+    if not asked and db.conn.execute("select 1 from atlas.my_invitations(%s)", (email,)).fetchone():
+        raise HTTPException(409, "invitation_waiting")
     try:
         row = db.conn.execute(
             "select atlas.register_organization(%s, %s, %s, %s) as id",

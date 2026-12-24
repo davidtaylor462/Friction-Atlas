@@ -12,15 +12,21 @@ import { supabase } from "@/lib/supabase";
 export default function RegisterPage() {
   const router = useRouter();
   const [confirmEmail, setConfirmEmail] = useState(false);
+  const [invited, setInvited] = useState(false);
 
   return (
-    <AuthPage title="Register your organization">
+    <AuthPage title={invited ? "Join your organization" : "Register your organization"}>
       {confirmEmail ? (
         <p role="status">
           Check your email to confirm your account, then sign in to finish setting up.
         </p>
       ) : (
-        <SubmitForm
+        <>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={invited} onChange={(e) => setInvited(e.target.checked)} />
+            Someone invited me to their organization
+          </label>
+          <SubmitForm
           action="Create account"
           onSubmit={async (values) => {
             const { data, error } = await supabase().auth.signUp({
@@ -30,6 +36,8 @@ export default function RegisterPage() {
             });
             if (error) throw error;
             if (!data.session) return setConfirmEmail(true);
+            // The next screen shows the invitations for this email address.
+            if (invited) return router.replace("/dashboard");
             try {
               await apiFetch("/organizations", {
                 method: "POST",
@@ -54,9 +62,14 @@ export default function RegisterPage() {
             minLength={8}
             autoComplete="new-password"
           />
-          <Field label="Organization name" name="organization_name" maxLength={200} />
-          <Field label="Industry" name="industry" defaultValue="municipal" maxLength={200} />
+          {!invited && (
+            <>
+              <Field label="Organization name" name="organization_name" maxLength={200} />
+              <Field label="Industry" name="industry" defaultValue="municipal" maxLength={200} />
+            </>
+          )}
         </SubmitForm>
+        </>
       )}
       <p className="text-sm">
         Already registered?{" "}

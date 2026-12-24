@@ -44,8 +44,10 @@ def _source(db: TenantDb, source_id: UUID) -> dict:
 
 
 def _project(db: TenantDb, project_id: UUID, *, writable: bool = False) -> None:
+    # Writing takes a shared lock on the project, so it waits for a deletion in progress.
+    lock = " for share" if writable else ""
     row = db.conn.execute(
-        "select status from atlas.projects where id = %s", (project_id,)
+        f"select status from atlas.projects where id = %s{lock}", (project_id,)
     ).fetchone()
     if row is None:
         raise HTTPException(404, "project_not_found")
@@ -153,6 +155,11 @@ def upload_source(
 @router.post("/sources/{source_id}/retry", response_model=Source)
 def retry_source(source_id: UUID, db: TenantDb = Writer):
     _source(db, source_id)
+    db.conn.execute(
+        "select 1 from atlas.projects p join atlas.data_sources s on s.project_id = p.id"
+        " where s.id = %s for share of p",
+        (source_id,),
+    )
     claimed = db.conn.execute(
         "update atlas.data_sources set processing_status = 'queued', error = null,"
         " attempts = 0, updated_at = now() where id = %s and storage_path is not null and"

@@ -8,7 +8,9 @@ import { signOut, useMe } from "@/components/auth-gate";
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/projects", label: "Projects" },
+  { href: "/opportunities", label: "Opportunities" },
   { href: "/reports", label: "Reports" },
+  { href: "/settings", label: "Settings" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -19,7 +21,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen md:grid md:grid-cols-[15rem_1fr]">
       <aside className="flex flex-wrap items-center gap-3 bg-foreground p-4 text-white md:sticky md:top-0 md:h-screen md:flex-col md:flex-nowrap md:items-stretch">
         <p className="text-sm font-semibold tracking-wide">FRICTION ATLAS</p>
-        <nav aria-label="Main" className="flex gap-1 md:mt-4 md:flex-col">
+        <nav aria-label="Main" className="flex flex-wrap gap-1 md:mt-4 md:flex-col md:flex-nowrap">
           {NAV.map(({ href, label }) => {
             const active = pathname.startsWith(href);
             return (

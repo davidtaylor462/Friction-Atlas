@@ -8,6 +8,7 @@ import { signOut, useMe } from "@/components/auth-gate";
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/projects", label: "Projects" },
+  { href: "/reports", label: "Reports" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {

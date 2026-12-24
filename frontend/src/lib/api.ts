@@ -1,4 +1,5 @@
 import { createApiFetch } from "./api-client";
+import type { InvestigationSummary } from "./investigations";
 import { supabase } from "./supabase";
 
 export { ApiError } from "./api-client";
@@ -30,19 +31,25 @@ export type Me = {
   organization: { id: string; name: string; industry: string } | null;
 };
 
+type TopPattern = {
+  id: string;
+  title: string;
+  status: "recurring" | "independence_unknown" | "emerging";
+  evidence_strength: string;
+};
+
 export type Dashboard = {
   project_count: number;
   experience_count: number;
+  analyzed_count: number;
   pattern_count: number;
+  recurring_count: number;
   investigations_active: number;
   investigations_to_review: number;
-  recurring_count: number;
-  top_pattern: {
-    id: string;
-    title: string;
-    status: "recurring" | "independence_unknown" | "emerging";
-    evidence_strength: string;
-  } | null;
+  approved_findings: number;
+  top_patterns: TopPattern[];
+  emerging_patterns: TopPattern[];
+  recent_investigations: InvestigationSummary[];
   recent_activity: { action: string; resource_id: string; created_at: string }[];
 };
 

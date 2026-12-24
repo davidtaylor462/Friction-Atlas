@@ -125,8 +125,47 @@ with sync_playwright() as p:
     print("pattern page mobile overflow px:",
           page.evaluate("document.documentElement.scrollWidth - window.innerWidth"))
     page.set_viewport_size({"width": 1280, "height": 800})
+    page.goto(investigation_url)
+    rejects = page.get_by_role("button", name="Reject", exact=True)
+    expect(rejects).to_have_count(4)  # problem, finding and two causes
+    expect(page.get_by_role("button", name="Approve AI wording")).to_have_count(3)
+    expect(page.get_by_role("button", name="Approve for reporting")).to_be_disabled()
+    for n in range(2):
+        page.get_by_role("button", name="Approve AI wording").nth(n).click()
+        expect(page.get_by_text("Approved by Ada Example")).to_have_count(n + 1)
+    page.get_by_role("button", name="Reword").nth(2).click()
+    page.get_by_label("Your wording").fill("Guidance may differ between offices")
+    page.get_by_role("button", name="Save wording").click()
+    expect(page.get_by_text("Reworded by Ada Example")).to_be_visible()
+    rejects.nth(3).click()
+    expect(page.get_by_text("Rejected by Ada Example")).to_be_visible()
+    page.get_by_role("button", name="Approve for reporting").click()
+    expect(page.get_by_text("Report version 1 is ready.")).to_be_visible()
+    page.screenshot(path=f"{shots}/approved.png", full_page=True)
+    page.set_viewport_size({"width": 375, "height": 740})
+    print("reviewed investigation mobile overflow px:",
+          page.evaluate("document.documentElement.scrollWidth - window.innerWidth"))
+    page.set_viewport_size({"width": 1280, "height": 800})
+
+    page.get_by_role("link", name="Reports", exact=True).click()
+    expect(page.get_by_role("heading", name="Reports")).to_be_visible()
+    expect(page.get_by_text("version 1 · approved by Ada Example")).to_be_visible()
+    for kind, start in (("PDF", b"%PDF-"), ("HTML", b"<!doctype html>")):
+        with page.expect_download() as download:
+            page.get_by_role("button", name=f"Download {kind}").click()
+        path = f"{shots}/report.{kind.lower()}"
+        download.value.save_as(path)
+        with open(path, "rb") as file:
+            assert file.read().startswith(start), kind
+    report_html = open(f"{shots}/report.html", encoding="utf-8").read()
+    assert "Guidance may differ between offices" in report_html
+    assert "there are not enough staff" not in report_html
+    print("reviewed, approved and exported as PDF and HTML")
+
     page.goto(f"{BASE}/dashboard")
-    expect(page.get_by_text("Highest priority pattern")).to_be_visible()
+    expect(page.get_by_text("Approved findings")).to_be_visible()
+    expect(page.get_by_text("Highest priority problems")).to_be_visible()
+    page.screenshot(path=f"{shots}/dashboard.png", full_page=True)
     print("analysis ran in the worker; pattern, sources, search and dashboard ok")
 
     page.goto(project_url)

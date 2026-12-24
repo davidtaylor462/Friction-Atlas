@@ -29,3 +29,16 @@ describe("investigation wording", () => {
     expect(citationsFor(citations, "h0", "supports")).toEqual([citations[0]]);
   });
 });
+
+describe("review state", () => {
+  const completed = { status: "completed", outcome: "needs_review", stale: false } as const;
+
+  it("shows what a person decided instead of still asking for review", () => {
+    expect(investigationStatus({ ...completed, review_status: "approved" })).toBe("Approved");
+    expect(investigationStatus({ ...completed, review_status: "rejected" })).toBe(
+      "Rejected by a reviewer",
+    );
+    expect(investigationStatus({ ...completed, review_status: "in_review" })).toBe("Review started");
+    expect(investigationStatus({ ...completed, review_status: null })).toBe("Awaiting human review");
+  });
+});

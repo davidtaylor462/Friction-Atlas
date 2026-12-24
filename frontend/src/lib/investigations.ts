@@ -1,3 +1,5 @@
+import type { Review } from "./review";
+
 export type InvestigationSummary = {
   id: string;
   project_id: string;
@@ -6,6 +8,7 @@ export type InvestigationSummary = {
   status: "queued" | "running" | "completed" | "failed";
   stage: string;
   outcome: "needs_review" | "rejected" | null;
+  review_status: "in_review" | "approved" | "rejected" | null;
   error: string | null;
   stale: boolean;
   created_at: string;
@@ -34,6 +37,10 @@ export type Investigation = InvestigationSummary & {
   input_tokens: number;
   output_tokens: number;
   citations: Citation[];
+  reviews: Review[];
+  revision: number;
+  report_version: number | null;
+  evidence_lost: boolean;
   report: {
     problem: Item;
     findings: (Item & { kind: "fact" | "observation" | "inference" })[];
@@ -62,12 +69,16 @@ export type Investigation = InvestigationSummary & {
 };
 
 export function investigationStatus(
-  i: Pick<InvestigationSummary, "status" | "outcome" | "stale">,
+  i: Pick<InvestigationSummary, "status" | "outcome" | "stale"> &
+    Partial<Pick<InvestigationSummary, "review_status">>,
 ) {
   if (i.stale) return "Stopped responding";
   if (i.status === "queued") return "Waiting for the analysis worker";
   if (i.status === "running") return "Running";
   if (i.status === "failed") return "Failed";
+  if (i.review_status === "approved") return "Approved";
+  if (i.review_status === "rejected") return "Rejected by a reviewer";
+  if (i.review_status === "in_review") return "Review started";
   return i.outcome === "rejected" ? "Rejected by verification" : "Awaiting human review";
 }
 

@@ -27,6 +27,18 @@ async function failure(promise: Promise<unknown>): Promise<ApiError> {
 }
 
 describe("apiFetch", () => {
+  it("returns a download as a blob", async () => {
+    const { apiFetch } = setup(async () => new Response("%PDF-1.7", { status: 200 }));
+    const blob = await apiFetch<Blob>("/report.pdf", {}, "blob");
+    await expect(blob.text()).resolves.toBe("%PDF-1.7");
+  });
+
+  it("explains why a report cannot be exported", async () => {
+    const { apiFetch } = setup(json(409, { detail: "evidence_deleted" }));
+    const error = await failure(apiFetch("/report.pdf", {}, "blob"));
+    expect(error.message).toContain("deleted");
+  });
+
   it("sends the session token and returns the body", async () => {
     const { apiFetch, fetch } = setup(json(200, { ok: true }));
     await expect(apiFetch("/me")).resolves.toEqual({ ok: true });

@@ -8,6 +8,7 @@ dependencies = [
     "en-core-web-lg",
     "fastapi>=0.168.4",
     "fastembed>=0.10.0",
+    "fpdf2>=2.9.0",
     "httpx>=0.29.0",
     "presidio-analyzer>=2.2.366",
     "psycopg-pool>=3.3.4",

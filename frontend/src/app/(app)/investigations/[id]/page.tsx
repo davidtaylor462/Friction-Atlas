@@ -2,9 +2,13 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
+import { useMe } from "@/components/auth-gate";
+import { ExportButtons } from "@/components/export-buttons";
+import { Approval, ItemReview, type Send } from "@/components/review-controls";
 import { Empty, ErrorNotice, Loading } from "@/components/states";
+import { apiFetch } from "@/lib/api";
 import {
   citationsFor,
   investigationStatus,
@@ -12,6 +16,7 @@ import {
   type Citation,
   type Investigation,
 } from "@/lib/investigations";
+import { latestFor } from "@/lib/review";
 import { useApi } from "@/lib/use-api";
 
 export default function InvestigationPage() {
@@ -19,6 +24,26 @@ export default function InvestigationPage() {
   const { data, error, loading, reload } = useApi<Investigation>(
     `/investigations/${encodeURIComponent(id)}`,
   );
+  const me = useMe();
+  const [sendError, setSendError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const send: Send = async (path, body) => {
+    setBusy(true);
+    setSendError(undefined);
+    let ok = true;
+    try {
+      await apiFetch(`/investigations/${encodeURIComponent(id)}/${path}`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
+    } catch (e) {
+      ok = false;
+      setSendError((e as Error).message);
+    }
+    reload(); // also after a refusal: someone else may have changed it
+    setBusy(false);
+    return ok;
+  };
   const active = !!data && !data.stale && ["queued", "running"].includes(data.status);
   useEffect(() => {
     if (!active) return;
@@ -54,7 +79,16 @@ export default function InvestigationPage() {
               {warning}
             </p>
           ))}
-          {data.report && <Report data={data} report={data.report} />}
+          {data.report && (
+            <Report
+              data={data}
+              report={data.report}
+              writer={me.role !== "viewer" && data.status === "completed"}
+              busy={busy}
+              send={send}
+              error={sendError}
+            />
+          )}
         </>
       )}
     </>
@@ -64,21 +98,49 @@ export default function InvestigationPage() {
 function Report({
   data,
   report,
+  writer,
+  busy,
+  send,
+  error,
 }: {
   data: Investigation;
   report: NonNullable<Investigation["report"]>;
+  writer: boolean;
+  busy: boolean;
+  send: Send;
+  error: string | undefined;
 }) {
   const { sample, verification } = report;
+  const keys = [report.problem, ...report.findings, ...report.hypotheses].map((item) => item.key);
+  const review = (item: { key: string; statement: string }) => (
+    <ItemReview
+      itemKey={item.key}
+      statement={item.statement}
+      review={latestFor(data.reviews, item.key)}
+      backed={data.citations.some(
+        (c) => c.item_key === item.key && c.stance === "supports" && c.valid,
+      )}
+      writer={writer}
+      busy={busy}
+      send={send}
+    />
+  );
   return (
     <>
       <p className="rounded-lg border border-dashed p-3 text-sm">
-        Written and checked by AI. No person has reviewed it, and nothing here is a proven cause.
+        {data.review_status === "approved"
+          ? "Written and checked by AI, then approved by a person."
+          : data.review_status
+            ? "Written and checked by AI. A person's review is shown under each item."
+            : "Written and checked by AI. No person has reviewed it."}{" "}
+        Nothing here is a proven cause.
       </p>
       <Section title="Problem">
         <p className="break-words">{report.problem.statement}</p>
         <p className="text-xs font-medium">{verdictLabel(report.problem.verdict)}</p>
         <p className="text-xs text-muted-foreground">{report.problem.note}</p>
         <Evidence data={data} items={citationsFor(data.citations, "p", "supports")} />
+        {review(report.problem)}
       </Section>
 
       <Section title="Findings">
@@ -88,6 +150,7 @@ function Report({
             <p className="text-xs font-medium">{verdictLabel(finding.verdict)}</p>
             <p className="text-xs text-muted-foreground">{finding.note}</p>
             <Evidence data={data} items={citationsFor(data.citations, finding.key, "supports")} />
+            {review(finding)}
           </Claim>
         ))}
       </Section>
@@ -114,6 +177,7 @@ function Report({
                 <List items={hypothesis.missing_evidence} />
               </>
             )}
+            {review(hypothesis)}
           </Claim>
         ))}
       </Section>
@@ -150,6 +214,36 @@ function Report({
           Tokens used: {data.input_tokens.toLocaleString()} in, {data.output_tokens.toLocaleString()}{" "}
           out.
         </p>
+      </Section>
+
+      <Section title="Approval and report">
+        {data.evidence_lost && (
+          <p className="text-sm text-destructive">
+            Something the AI read has been deleted, so this can no longer be approved or exported.
+          </p>
+        )}
+        {data.review_status === "approved" && !data.evidence_lost && (
+          <>
+            <p className="text-sm">Report version {data.report_version} is ready.</p>
+            <ExportButtons investigationId={data.id} />
+          </>
+        )}
+        {writer ? (
+          <Approval
+            keys={keys}
+            reviews={data.reviews}
+            outcome={data.outcome}
+            revision={data.revision}
+            evidenceLost={data.evidence_lost}
+            busy={busy}
+            send={send}
+          />
+        ) : (
+          data.review_status !== "approved" && (
+            <p className="text-sm text-muted-foreground">Not yet approved.</p>
+          )
+        )}
+        {error && <ErrorNotice message={error} />}
       </Section>
     </>
   );

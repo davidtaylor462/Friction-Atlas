@@ -92,7 +92,7 @@ def test_analysis_produces_patterns_with_sources(client, owner, claude, admin):
 
     dashboard = client.get("/dashboard", headers=auth).json()
     assert (dashboard["pattern_count"], dashboard["recurring_count"]) == (1, 1)
-    assert dashboard["top_pattern"]["id"] == pattern["id"]
+    assert dashboard["top_patterns"][0]["id"] == pattern["id"]
     logged = admin.execute(
         "select agent, status from atlas.agent_runs where project_id = %s order by created_at",
         (project,),

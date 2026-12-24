@@ -18,6 +18,8 @@ TABLES = [
     "friction_patterns",
     "pattern_experiences",
     "investigations",
+    "reviews",
+    "reports",
     "evidence_records",
     "chunk_embeddings",
 ]
@@ -93,6 +95,16 @@ def add_data(admin, t: dict) -> None:
         " item_key, stance, experience_id, cited_id, quote, valid, problem)"
         " values (%s,%s,0,'f0','supports',%s,'x','q',true,'')",
         (t["org"], investigation, record),
+    )
+    admin.execute(
+        "insert into atlas.reviews (organization_id, investigation_id, decision, user_id)"
+        " values (%s, %s, 'approve', %s)",
+        (t["org"], investigation, t["user"]),
+    )
+    admin.execute(
+        "insert into atlas.reports (organization_id, investigation_id, version, content,"
+        " approved_by) values (%s, %s, 1, '{}', %s)",
+        (t["org"], investigation, t["user"]),
     )
     admin.execute(
         "insert into atlas.chunk_embeddings (chunk_id, organization_id, project_id, embedding)"

@@ -182,7 +182,7 @@ def _investigate(job: Job) -> None:
             f" {minimum} are needed to call it recurring."
         )
     searched = library.searches["contradiction"] > 0
-    _save(job, *assess(report, review, library, sample, searched), warnings)
+    _save(job, *assess(report, review, library, sample, searched), warnings, sorted(library.shown))
 
 
 def _experiences(job: Job) -> list[Record]:
@@ -260,7 +260,14 @@ def _sample(job: Job, library: Library, members: list[str]) -> tuple[dict, list[
     )
 
 
-def _save(job: Job, report: dict, citations: list[dict], outcome: str, warnings: list[str]) -> None:
+def _save(
+    job: Job,
+    report: dict,
+    citations: list[dict],
+    outcome: str,
+    warnings: list[str],
+    read_ids: list[str],
+) -> None:
     with job.transaction() as conn:
         current = conn.execute(
             "select status from atlas.investigations where id = %s for update", (job.id,)
@@ -300,7 +307,7 @@ def _save(job: Job, report: dict, citations: list[dict], outcome: str, warnings:
             )
         conn.execute(
             "update atlas.investigations set status = 'completed', stage = '', outcome = %s,"
-            " report = %s, warnings = %s, updated_at = now() where id = %s",
-            (outcome, Jsonb(report), Jsonb(warnings), job.id),
+            " report = %s, warnings = %s, read_ids = %s::uuid[], updated_at = now() where id = %s",
+            (outcome, Jsonb(report), Jsonb(warnings), read_ids, job.id),
         )
         audit(conn, job.org_id, job.user_id, "investigation.completed", "investigation", job.id)

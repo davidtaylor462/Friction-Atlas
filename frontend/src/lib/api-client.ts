@@ -29,6 +29,16 @@ const MESSAGES: Record<string, string> = {
   analysis_running: "An analysis of this project is already running.",
   investigation_running: "An investigation of this pattern is already running.",
   investigation_not_found: "That investigation does not exist or you do not have access to it.",
+  investigation_not_reviewable: "Only a finished investigation can be reviewed.",
+  item_not_found: "That item is not part of this investigation.",
+  no_evidence: "No quote supports this item, so it can only be rejected.",
+  undecided_items: "Decide on every item first.",
+  problem_required: "A report needs the problem statement: approve or reword it.",
+  note_required: "Add a note: the AI verification rejected this investigation.",
+  review_changed: "Someone else changed the review. Reload the page and check it again.",
+  not_approved: "A person has to approve this before it can be exported.",
+  evidence_deleted: "Something the AI read has been deleted. Investigate again to report on this.",
+  same_wording: "That is the AI's own wording. Use Approve AI wording instead.",
   pattern_not_found: "That pattern does not exist or was replaced by a newer analysis.",
 };
 
@@ -41,7 +51,11 @@ type Options = {
 };
 
 export function createApiFetch({ baseUrl, getToken, onUnauthorized, fetch, timeoutMs = 15_000 }: Options) {
-  return async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return async function apiFetch<T>(
+    path: string,
+    init: RequestInit = {},
+    as: "json" | "blob" = "json",
+  ): Promise<T> {
     const headers = new Headers(init.headers);
     const token = await getToken();
     if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -59,7 +73,7 @@ export function createApiFetch({ baseUrl, getToken, onUnauthorized, fetch, timeo
     } catch {
       throw new ApiError(0, "Cannot reach the server. Check your connection and try again.");
     }
-    if (response.ok) return (await response.json()) as T;
+    if (response.ok) return (await (as === "blob" ? response.blob() : response.json())) as T;
 
     if (response.status === 401) onUnauthorized();
     const body = await response.json().catch(() => null);

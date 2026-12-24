@@ -2,7 +2,7 @@ from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, StringConstraints, field_validator
+from pydantic import BaseModel, StringConstraints, field_validator, model_validator
 
 # PostgreSQL text cannot hold NUL, so reject it here instead of failing in the database.
 _NO_NUL = r"^[^\x00]*$"
@@ -68,6 +68,20 @@ class Activity(BaseModel):
     created_at: datetime
 
 
+class InvestigationSummary(BaseModel):
+    id: UUID
+    project_id: UUID
+    pattern_id: UUID | None
+    pattern_title: str
+    status: str
+    stage: str
+    outcome: str | None
+    review_status: str | None
+    error: str | None
+    stale: bool
+    created_at: datetime
+
+
 class TopPattern(BaseModel):
     id: UUID
     project_id: UUID
@@ -80,11 +94,15 @@ class TopPattern(BaseModel):
 class Dashboard(BaseModel):
     project_count: int
     experience_count: int
+    analyzed_count: int
+    approved_findings: int
     pattern_count: int
     recurring_count: int
-    top_pattern: TopPattern | None
+    top_patterns: list[TopPattern]
+    emerging_patterns: list[TopPattern]
     investigations_active: int
     investigations_to_review: int
+    recent_investigations: list[InvestigationSummary]
     recent_activity: list[Activity]
 
 
@@ -193,19 +211,6 @@ class SupportingExperience(BaseModel):
     similarity: float
 
 
-class InvestigationSummary(BaseModel):
-    id: UUID
-    project_id: UUID
-    pattern_id: UUID | None
-    pattern_title: str
-    status: str
-    stage: str
-    outcome: str | None
-    error: str | None
-    stale: bool
-    created_at: datetime
-
-
 class Citation(BaseModel):
     item_key: str
     stance: str
@@ -219,6 +224,53 @@ class Citation(BaseModel):
     source_kind: str | None
 
 
+class Review(BaseModel):
+    item_key: str | None
+    decision: str
+    statement: str | None
+    note: str
+    reviewer: str | None
+    created_at: datetime
+
+
+class ReviewCreate(BaseModel):
+    item_key: Name
+    decision: Literal["approve", "edit", "reject"]
+    statement: (
+        Annotated[
+            str,
+            StringConstraints(
+                strip_whitespace=True, min_length=1, max_length=2000, pattern=_NO_NUL
+            ),
+        ]
+        | None
+    ) = None
+    note: Text = ""
+
+    @model_validator(mode="after")
+    def edit_needs_wording(self):
+        if self.decision == "edit" and self.statement is None:
+            raise ValueError("an edit needs a new statement")
+        return self
+
+
+class Decision(BaseModel):
+    decision: Literal["approve", "reject"]
+    revision: int
+    note: Text = ""
+
+
+class ReportSummary(BaseModel):
+    investigation_id: UUID
+    project_id: UUID
+    project_name: str
+    pattern_title: str
+    version: int
+    approved_by: str | None
+    approved_at: datetime
+    stale: bool
+
+
 class Investigation(InvestigationSummary):
     pattern_description: str
     # Written only by app.investigation.check.assess.
@@ -227,6 +279,10 @@ class Investigation(InvestigationSummary):
     input_tokens: int
     output_tokens: int
     citations: list[Citation]
+    reviews: list[Review]
+    revision: int
+    report_version: int | None
+    evidence_lost: bool
 
 
 class PatternDetail(Pattern):

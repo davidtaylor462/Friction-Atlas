@@ -3,10 +3,11 @@
 Social friction intelligence: find recurring problems people have with institutions, and
 investigate them with traceable evidence.
 
-**Status: milestone 4 of 7; 3 and 4 not yet accepted.** Upload, redaction, AI analysis and
-investigation with independent verification are built and tested with a stand-in for Claude.
-**Neither has been run against the real Claude API**, so the quality of its patterns, hypotheses
-and verification is unmeasured. Human review and report export come next.
+**Status: milestone 5 of 7; 3 and 4 not yet accepted.** Upload, redaction, AI analysis,
+investigation with independent verification, human review, report export and the dashboard are
+built and tested with a stand-in for Claude. **Nothing has been run against the real Claude API**,
+so the quality of its patterns, hypotheses and verification is unmeasured. Opportunities, the map,
+settings and data retention come next.
 
 - [Design and milestones](docs/superpowers/specs/2026-12-23-friction-atlas-design.md)
 
@@ -75,6 +76,21 @@ in reports and documents, to the model. It must offer at least two explanations.
 
 Nothing is a proven cause, and nothing is published. An investigation makes several requests, up
 to about 13, and is not resumed or cached: running it again pays again.
+
+### Review and reports
+
+An admin or analyst approves, rewords or rejects each item of an investigation, then approves or
+rejects the whole. A claim with no quote behind it can only be rejected. A rewording is shown
+beside the AI's own words and marked as not checked. Changing a decision reopens the review.
+
+Approved investigations appear under **Reports** and export as HTML or PDF, with quotes and their
+source file and row. The AI's notes can repeat words from anything it read, so deleting any
+record an investigation read ends its approval and export: investigate again. A
+downloaded file is a copy outside the application: deleting data does not reach it.
+
+The PDF font covers Latin, Greek and Cyrillic (DejaVu, licence in
+`backend/app/report/fonts/LICENSE`); other characters print as a visible mark, and the HTML
+export shows any script.
 
 ### Demo data and evaluation
 

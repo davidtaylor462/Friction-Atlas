@@ -3,13 +3,13 @@
 Social friction intelligence: find recurring problems people have with institutions, and
 investigate them with traceable evidence.
 
-**Status: milestone 6 of 7; 3 and 4 not yet accepted.** Upload, redaction, AI analysis,
-investigation with independent verification, human review, report export, proposed improvements,
-the friction map, settings, retention and deletion are built and tested with a stand-in for
-Claude. **Nothing has been run against the real Claude API**, so the quality of its patterns,
-hypotheses, verification and proposals is unmeasured. Security review and deployment come next.
+**Status: all 7 milestones built; 3 and 4 not yet accepted.** Everything is tested with a stand-in
+for Claude. **Nothing has been run against the real Claude API**, so the quality of its patterns,
+hypotheses, verification and proposals is unmeasured, and no hosted deployment has been made.
 
 - [Design and milestones](docs/superpowers/specs/2026-12-23-friction-atlas-design.md)
+- [Deploying](docs/deployment.md)
+- [Security review](docs/security-review.md)
 
 ## Requirements
 
@@ -108,10 +108,10 @@ Neither says that one problem causes another.
 
 ### Members, retention and deletion
 
-Admins invite people by email address under **Settings**. No email is sent: the person registers
-with that address and accepts. An invitation is matched on the address, so **a hosted
-installation must require email confirmation**, or anyone who knows an invited address could
-claim it. Removing or demoting an admin withdraws the invitations they sent.
+Admins invite people by email address under **Settings**. No email is sent: the admin passes on
+the invitation's code, and the person registers with that address and enters it. The code works
+for a week. A hosted installation must also require email confirmation, and the API refuses
+invitations until it does. Removing or demoting an admin withdraws the invitations they sent.
 
 Admins can delete a data source or a project, after a preview of what goes with it. Deleting a
 source also deletes the patterns built on its records, every investigation that read one of them
@@ -135,15 +135,19 @@ uv run python -m evals.verify   # does verification reject claims their quotes d
 
 ## Test
 
+With the local Supabase stack running:
+
 ```sh
 supabase db reset                       # erases local data
 (cd backend && uv run pytest && uv run ruff check .)
 (cd frontend && pnpm test && pnpm lint && pnpm build)
-# Browser check: run the web app as above, but start the API with ANTHROPIC_API_KEY=stub and
-# replace the worker with the test-only one, so no real API call is made:
-(cd backend && uv run python ../e2e/stub_worker.py)
-uv run --no-project --with playwright python e2e/flow.py
+e2e/run.sh                              # browser check of the whole flow; needs Google Chrome
 ```
+
+`e2e/run.sh` starts its own Redis, API, web app and a test-only worker that stands in for Claude,
+so it makes no paid call. Stop your own API and web app first: it uses ports 8000 and 3000.
+
+The evaluation scripts above are the only thing that measures the AI. They call the real API.
 
 ## How data stays separated
 
@@ -161,8 +165,14 @@ uv run --no-project --with playwright python e2e/flow.py
 - English only.
 - Documents are searched during investigations; they do not create friction patterns.
 
-## Before any hosted deployment
+## Limits
 
-Deployment is milestone 7. Until then, note that `supabase/seed.sql` sets a **local-only**
-database password, that email confirmation is off in the local configuration, and that
-`SUPABASE_SECRET_KEY` and `SUBMITTER_HASH_SECRET` default to local-only values.
+Each organization may use 5 million tokens in 24 hours and have 3 jobs waiting or running
+(`AI_DAILY_TOKEN_LIMIT`, `MAX_ACTIVE_JOBS`). New organizations can be created by anyone on a local
+installation and by nobody on a hosted one unless `ALLOW_NEW_ORGANIZATIONS=true`.
+
+## Hosted deployment
+
+Do not expose the local setup. Its passwords and keys are public, and `supabase/config.toml` does
+not require email confirmation. Follow [docs/deployment.md](docs/deployment.md), and never run
+`supabase config push` or `db push --include-seed` against a hosted project.

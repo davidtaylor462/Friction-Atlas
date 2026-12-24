@@ -2,6 +2,7 @@
 
 import hashlib
 import logging
+import threading
 from pathlib import PurePath
 from typing import Literal
 from uuid import UUID, uuid4
@@ -10,7 +11,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
 
-from app import records, storage
+from app import limits, records, storage
 from app.db.session import TenantDb, TenantSession, require_role
 from app.ingestion import MAX_FILE_BYTES, IngestError, Item, check_extension
 from app.records import redact_file_name
@@ -18,6 +19,8 @@ from app.schemas import ExperienceCreate, Records, Source
 from app.worker import enqueue
 
 router = APIRouter()
+# Storing a file holds a database connection, so only so many may do it at once.
+UPLOAD_SLOTS = threading.BoundedSemaphore(4)
 log = logging.getLogger(__name__)
 Writer = require_role("admin", "analyst")
 
@@ -102,6 +105,7 @@ def upload_source(
     if not data.strip():
         raise HTTPException(422, "The file is empty.")
 
+    limits.require_upload(db.conn)
     digest = hashlib.sha256(data).hexdigest()
     existing = db.conn.execute(
         "select id, processing_status, storage_path from atlas.data_sources"
@@ -143,11 +147,15 @@ def upload_source(
             )
         except UniqueViolation as exc:
             raise HTTPException(409, "duplicate_file") from exc
+    if not UPLOAD_SLOTS.acquire(blocking=False):
+        raise HTTPException(429, "server_busy")  # rolls the row back
     try:
         storage.put(path, data)
     except storage.StorageError as exc:
         log.error("storage unavailable: %s", exc)
         raise HTTPException(503, "storage_unavailable") from exc  # rolls the row back
+    finally:
+        UPLOAD_SLOTS.release()
     db.audit("source.uploaded", "data_source", source_id)
     return _start(db, source_id)
 
@@ -160,6 +168,7 @@ def retry_source(source_id: UUID, db: TenantDb = Writer):
         " where s.id = %s for share of p",
         (source_id,),
     )
+    limits.require_upload(db.conn)
     claimed = db.conn.execute(
         "update atlas.data_sources set processing_status = 'queued', error = null,"
         " attempts = 0, updated_at = now() where id = %s and storage_path is not null and"

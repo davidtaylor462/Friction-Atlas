@@ -1,6 +1,10 @@
 # ruff: noqa: F811 - fixtures are imported by name
+import httpx
+import psycopg
 import pytest
 
+from app.core import auth, config
+from tests.conftest import ADMIN_URL
 from tests.helpers import ORG, add_member, new_org, sign_up
 from tests.integration.test_analysis import analyze, claude, owner, patterns, upload  # noqa: F401
 
@@ -18,7 +22,12 @@ def invite(client, auth, email, role="analyst"):
 
 
 def accept(client, auth, invitation):
-    return client.post(f"/invitations/{invitation}/accept", headers=auth, json={"name": "Bo"})
+    with psycopg.connect(ADMIN_URL) as conn:  # the admin would pass this on
+        row = conn.execute(
+            "select code from atlas.invitations where id = %s", (invitation,)
+        ).fetchone()
+    body = {"name": "Bo", "code": row[0] if row else "gone"}
+    return client.post(f"/invitations/{invitation}/accept", headers=auth, json=body)
 
 
 def test_an_invited_person_joins_with_the_invited_role(client):
@@ -171,3 +180,22 @@ def test_an_invited_person_cannot_create_an_organization_by_accident(client):
     assert client.get("/me", headers=person).json()["invitations"]
     r = client.post("/organizations", headers=person, json={**ORG, "decline_invitations": True})
     assert r.status_code == 201, r.text
+
+
+@pytest.mark.parametrize("autoconfirm, status", [(True, 503), (False, 200), (None, 503)])
+def test_hosted_invitations_need_supabase_to_confirm_emails(
+    client, monkeypatch, autoconfirm, status
+):
+    admin_auth, person = new_org(client), sign_up()
+    invite(client, admin_auth, email_of(client, person))
+    (offer,) = client.get("/me", headers=person).json()["invitations"]
+
+    def answer(url, **kwargs):
+        if autoconfirm is None:
+            raise httpx.ConnectError("unreachable")
+        body = {"mailer_autoconfirm": autoconfirm}
+        return httpx.Response(200, json=body, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(config.settings, "supabase_url", "https://abc.supabase.co")
+    monkeypatch.setattr(auth.httpx, "get", answer)
+    assert accept(client, person, offer["id"]).status_code == status

@@ -11,7 +11,7 @@ export type DeletionCounts = {
 export type Settings = {
   organization: { name: string; industry: string; retention_days: number | null };
   members: { id: string; name: string; email: string; role: Role }[];
-  invitations: { id: string; email: string; role: Role }[];
+  invitations: { id: string; email: string; role: Role; code: string; expires_at: string }[];
   ai: { configured: boolean; model: string };
 };
 

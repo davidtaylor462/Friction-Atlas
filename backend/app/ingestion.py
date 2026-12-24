@@ -18,6 +18,9 @@ MAX_RECORDS = 5_000
 MAX_PAGES = 500
 MAX_RECORD_CHARS = 20_000
 MAX_UNZIPPED_BYTES = 20 * 1024 * 1024
+# Memory grows with the number of XML elements, far more than with their size on disk.
+MAX_XML_TAGS = 500_000
+MAX_COLUMNS = 200
 MAX_DOCUMENT_CHARS = 2_000_000
 MAX_PARSE_SECONDS = 120
 
@@ -130,6 +133,8 @@ def _csv(text: str, text_column: str | None) -> Parsed:
         raise IngestError(f"The CSV could not be read: {exc}.") from exc
 
     headers = table[0] if table else []
+    if len(headers) > MAX_COLUMNS:
+        raise IngestError(f"The CSV has more than {MAX_COLUMNS} columns.")
     index = {_normal(h): i for i, h in enumerate(headers)}
     wanted = [_normal(text_column)] if text_column else list(TEXT_COLUMNS)
     text_at = next((index[n] for n in wanted if n in index), None)
@@ -237,6 +242,9 @@ def _docx(data: bytes) -> list[Item]:
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             if sum(entry.file_size for entry in archive.infolist()) > MAX_UNZIPPED_BYTES:
+                raise IngestError("The DOCX is too large when unpacked.")
+            xml = (e for e in archive.infolist() if e.filename.endswith((".xml", ".rels")))
+            if sum(archive.read(e).count(b"<") for e in xml) > MAX_XML_TAGS:
                 raise IngestError("The DOCX is too large when unpacked.")
         document = Document(io.BytesIO(data))
         texts = [p.text for p in document.paragraphs]

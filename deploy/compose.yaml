@@ -1,0 +1,61 @@
+# The application's own services, against a hosted Supabase project. See docs/deployment.md.
+#     docker compose --env-file deploy/.env -f deploy/compose.yaml up -d --build
+name: friction-atlas
+
+x-backend: &backend
+  build: ../backend
+  image: friction-atlas-backend
+  env_file: .env
+  # The database's certificate authority, so the connection can be verified.
+  volumes: ["./certs:/certs:ro"]
+  mem_limit: 3g
+  environment:
+    REDIS_URL: redis://redis:6379/0
+  restart: unless-stopped
+  depends_on:
+    redis:
+      condition: service_healthy
+
+services:
+  api:
+    <<: *backend
+    # Only the reverse proxy on this host reaches it.
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health/ready')"]
+      interval: 30s
+      timeout: 10s
+
+  # Uploads, redaction and the hourly retention check. Run exactly one: -B is the scheduler.
+  worker-uploads:
+    <<: *backend
+    command: celery -A app.worker worker -Q celery --concurrency 2 -B -s /tmp/celerybeat-schedule
+
+  # Calls to Claude: analysis, investigation and proposals.
+  worker-analysis:
+    <<: *backend
+    command: celery -A app.worker worker -Q analysis --concurrency 1
+
+  web:
+    build:
+      context: ../frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?set it in deploy/.env}
+        NEXT_PUBLIC_SUPABASE_URL: ${SUPABASE_URL:?set it in deploy/.env}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:?set it in deploy/.env}
+    ports: ["127.0.0.1:3000:3000"]
+    mem_limit: 1g
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    # Keeps queued jobs across a restart. Not published: only these services can reach it.
+    command: redis-server --appendonly yes
+    volumes: [redis:/data]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+
+volumes:
+  redis:

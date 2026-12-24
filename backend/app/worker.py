@@ -124,7 +124,8 @@ def _ingest(source: dict, org_id: UUID, user_id: str) -> None:
             (
                 len(rows),
                 parsed.skipped,
-                Jsonb(parsed.ignored_columns),
+                # A file without a header row has data here.
+                Jsonb(records.safe_columns(parsed.ignored_columns)),
                 Jsonb(parsed.warnings),
                 Jsonb(found),
                 source["id"],
@@ -166,12 +167,16 @@ def enqueue_investigation(investigation_id: str, org_id: str, user_id: str) -> N
     investigation_task.apply_async((investigation_id, org_id, user_id), retry=False)
 
 
+# Stands in as the actor when an organization has no admin left.
+SYSTEM_USER = "00000000-0000-0000-0000-000000000000"
+
+
 def apply_retention() -> None:
     """Delete sources older than their organization allows, with all that was made from them."""
-    with transaction(None, "00000000-0000-0000-0000-000000000000") as conn:
+    with transaction(None, SYSTEM_USER) as conn:
         expired = conn.execute("select * from atlas.expired_sources()").fetchall()
     for row in expired:
-        org, user = row["organization_id"], row["admin_id"]
+        org, user = row["organization_id"], row["admin_id"] or SYSTEM_USER
         try:
             with transaction(org, user) as conn:
                 source = conn.execute(

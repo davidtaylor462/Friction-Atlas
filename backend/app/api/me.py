@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from psycopg.errors import ForeignKeyViolation, UniqueViolation
 
+from app.core.config import settings
 from app.db.session import UserDb, UserSession
 from app.schemas import Me, OrganizationCreate
 
@@ -30,6 +31,8 @@ def me(db: UserDb = UserSession):
 
 @router.post("/organizations", status_code=201)
 def register_organization(body: OrganizationCreate, db: UserDb = UserSession):
+    if not db.org_id and not settings.signup_open:
+        raise HTTPException(403, "signup_closed")
     email = db.identity.email
     asked = body.decline_invitations or db.org_id or not email
     if not asked and db.conn.execute("select 1 from atlas.my_invitations(%s)", (email,)).fetchone():

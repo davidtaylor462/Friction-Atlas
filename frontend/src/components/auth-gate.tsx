@@ -80,6 +80,7 @@ function FinishSetup({ me, onDone }: { me: Me; onDone: () => void }) {
             }}
           >
             <Field label="Your name" name="name" defaultValue={me.name} maxLength={200} />
+            <Field label="Invitation code (from the person who invited you)" name="code" maxLength={40} />
           </SubmitForm>
         </section>
       ))}

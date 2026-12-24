@@ -7,6 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query
 from psycopg.errors import UniqueViolation
 
+from app import limits
 from app.agents.client import is_configured
 from app.api.insight import related_patterns
 from app.api.investigations import related
@@ -76,6 +77,7 @@ def start_analysis(project_id: UUID, db: TenantDb = Writer):
         "select 1 from atlas.experiences where project_id = %s limit 1", (project_id,)
     ).fetchone():
         raise HTTPException(422, "no_records")
+    limits.require_ai_job(db.conn)
     db.conn.execute(
         "update atlas.analysis_runs set status = 'failed', error = 'Replaced by a new run.'"
         f" where project_id = %s and {STALE}",

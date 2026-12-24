@@ -1,0 +1,7 @@
+# Only what the image needs is sent to the build, so no local secret or cache can end up in it.
+**
+!pyproject.toml
+!uv.lock
+!app
+!app/**
+**/__pycache__

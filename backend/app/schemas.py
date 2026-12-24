@@ -357,6 +357,8 @@ class Invitation(BaseModel):
     id: UUID
     email: str
     role: str
+    code: str
+    expires_at: datetime
 
 
 class AiSettings(BaseModel):
@@ -390,6 +392,7 @@ class InvitationCreate(BaseModel):
 
 class JoinOrganization(BaseModel):
     name: Name
+    code: Name
 
 
 class MemberUpdate(BaseModel):

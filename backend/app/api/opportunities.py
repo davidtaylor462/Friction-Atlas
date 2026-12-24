@@ -5,6 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
 
+from app import limits
 from app.agents.client import is_configured
 from app.api.investigations import EVIDENCE_LOST
 from app.db.session import TenantDb, TenantSession, require_role
@@ -79,6 +80,7 @@ def start(investigation_id: UUID, db: TenantDb = Writer):
         raise HTTPException(409, "opportunities_running")
     if not is_configured():
         raise HTTPException(503, "ai_not_configured")
+    limits.require_ai_job(db.conn)
     db.conn.execute(
         "update atlas.investigations set opportunity_status = 'queued', opportunity_error = null,"
         " opportunity_attempts = 0, opportunity_updated_at = now() where id = %s",

@@ -207,6 +207,7 @@ with sync_playwright() as p:
     page.get_by_label("Role", exact=True).select_option("viewer")
     page.get_by_role("button", name="Invite", exact=True).click()
     expect(page.get_by_text("invited as viewer")).to_be_visible()
+    code = page.locator("code").inner_text()
     page.screenshot(path=f"{shots}/settings.png", full_page=True)
 
     guest = browser.new_context(viewport={"width": 1280, "height": 800}).new_page()
@@ -219,6 +220,7 @@ with sync_playwright() as p:
     guest.get_by_label("Password").fill("correct-horse-battery")
     expect(guest.get_by_label("Organization name")).to_have_count(0)
     guest.get_by_role("button", name="Create account").click()
+    guest.get_by_label("Invitation code").fill(code)
     guest.get_by_role("button", name="Join City of Example").click()
     expect(guest.get_by_text("Cy Guest · viewer")).to_be_visible()
     guest.get_by_role("link", name="Settings", exact=True).click()

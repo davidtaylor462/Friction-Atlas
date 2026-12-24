@@ -29,6 +29,8 @@ pool = ConnectionPool(
     settings.database_url,
     kwargs={"row_factory": dict_row},
     check=_check,
+    min_size=2,
+    max_size=settings.db_pool_size,
     timeout=5,  # fail an outage quickly instead of the 30s default
     open=False,
 )

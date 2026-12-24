@@ -9,6 +9,7 @@ from psycopg.types.json import Jsonb
 from app.agents.client import is_configured
 from app.analysis import scoring
 from app.analysis.pipeline import MIN_INDEPENDENT
+from app.core.auth import emails_are_confirmed
 from app.core.config import settings
 from app.db.session import TenantDb, TenantSession, UserDb, UserSession, require_role
 from app.schemas import (
@@ -45,7 +46,7 @@ def _read(db: TenantDb) -> dict:
     ).fetchall()
     # Row-level security shows invitations to admins only.
     invitations = db.conn.execute(
-        "select id, email, role from atlas.invitations order by created_at"
+        "select id, email, role, code, expires_at from atlas.invitations order by created_at"
     ).fetchall()
     return {
         "organization": organization,
@@ -93,6 +94,9 @@ def invite(body: InvitationCreate, db: TenantDb = Admin):
         (db.org_id, email),
     ).fetchone():
         raise HTTPException(409, "already_member")
+    db.conn.execute(
+        "delete from atlas.invitations where email = %s and expires_at <= now()", (email,)
+    )
     try:
         row = db.conn.execute(
             "insert into atlas.invitations (organization_id, email, role, invited_by)"
@@ -118,10 +122,13 @@ def withdraw_invitation(invitation_id: UUID, db: TenantDb = Admin):
 
 @router.post("/invitations/{invitation_id}/accept")
 def accept_invitation(invitation_id: UUID, body: JoinOrganization, db: UserDb = UserSession):
+    # An invitation is matched on the email address, so the address has to have been proved.
+    if not settings.local and not emails_are_confirmed():
+        raise HTTPException(503, "invitations_unavailable")
     try:
         row = db.conn.execute(
-            "select atlas.accept_invitation(%s, %s, %s) as id",
-            (invitation_id, db.identity.email, body.name),
+            "select atlas.accept_invitation(%s, %s, %s, %s) as id",
+            (invitation_id, db.identity.email, body.name, body.code),
         ).fetchone()
     except UniqueViolation as exc:
         raise HTTPException(409, "already_registered") from exc

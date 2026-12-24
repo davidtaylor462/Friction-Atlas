@@ -92,8 +92,10 @@ IDENTIFIERS = [
     "DATE_OF_BIRTH",
 ]
 _FACILITY_WORD = r"(?:Library|Park|School|Hospital|Cent(?:er|re)|Building|Hall|Station|Bridge|Clinic|[Oo]ffice|[Dd]epartment|[Cc]ounter|[Dd]esk)"
-# "Martin Luther King Library" is a place, not a person.
-_FACILITY_AFTER = re.compile(rf"\s*{_FACILITY_WORD}\b")
+# "the Martin Luther King Library" is a place, not a person. Surnames such as Park and Hall are
+# common, so a facility word alone proves nothing: it takes "the" in front, on the same line.
+_ARTICLE_BEFORE = re.compile(r"\b[Tt]he[ \t]+$")
+_FACILITY_AFTER = re.compile(rf"[ \t]+{_FACILITY_WORD}\b")
 _FACILITY_END = re.compile(rf"\b{_FACILITY_WORD}$")
 
 # Analysis cost grows with the square of some inputs, so it is done in overlapping windows
@@ -195,8 +197,10 @@ def find(text: str, entities: list[str] | None = None) -> list[Span]:
         if not window.strip():
             continue
         for r in _analyzer().analyze(text=window, language="en", entities=wanted):
-            if r.entity_type == "PERSON" and (
-                _FACILITY_AFTER.match(window, r.end) or _FACILITY_END.search(window[: r.end])
+            if (
+                r.entity_type == "PERSON"
+                and _ARTICLE_BEFORE.search(window[: r.start])
+                and (_FACILITY_AFTER.match(window, r.end) or _FACILITY_END.search(window[: r.end]))
             ):
                 continue
             found.append((r.score, offset + r.start, offset + r.end, r.entity_type))

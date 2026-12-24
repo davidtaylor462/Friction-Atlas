@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from uuid import UUID
 
+import httpx
 import jwt
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -44,3 +45,17 @@ def identity(
         raise unauthorized from exc
     name = (claims.get("user_metadata") or {}).get("name") or ""
     return Identity(user_id, claims.get("email") or "", name)
+
+
+def emails_are_confirmed() -> bool:
+    """Whether Supabase makes a new account prove its email address. Unknown counts as no."""
+    try:
+        response = httpx.get(
+            f"{settings.supabase_url.rstrip('/')}/auth/v1/settings",
+            headers={"apikey": settings.supabase_secret_key},
+            timeout=5,
+        )
+        response.raise_for_status()
+        return response.json()["mailer_autoconfirm"] is False
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        return False

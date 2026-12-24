@@ -237,7 +237,10 @@ function Members({
                     className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
                   >
                     <span className="break-all">
-                      {invitation.email} · invited as {invitation.role}
+                      {invitation.email} · invited as {invitation.role} · code{" "}
+                      <code className="font-medium">{invitation.code}</code> ·{" "}
+                      {new Date(invitation.expires_at) > new Date() ? "expires" : "expired"}{" "}
+                      {new Date(invitation.expires_at).toLocaleDateString()}
                     </span>
                     <Button
                       variant="outline"
@@ -267,8 +270,8 @@ function Members({
                 </select>
               </div>
               <p className="text-xs text-muted-foreground">
-                No email is sent. Ask them to register with this address and tick “Someone invited
-                me”.
+                No email is sent. Send them the code yourself, and ask them to register with this
+                address and tick “Someone invited me”.
               </p>
             </SubmitForm>
           </>

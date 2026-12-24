@@ -5,6 +5,9 @@ import uuid
 
 import psycopg
 import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
 
 ADMIN_URL = os.getenv(
     "TEST_ADMIN_DATABASE_URL", "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
@@ -42,3 +45,10 @@ def make_tenant(admin, label: str, role: str = "admin") -> dict:
         (org_id, user_id, project_id),
     )
     return {"user": user_id, "org": org_id, "project": project_id, "email": email}
+
+
+@pytest.fixture(scope="session")
+def client():
+    # One per run: the connection pool cannot be reopened once the app shuts it down.
+    with TestClient(app) as c:
+        yield c

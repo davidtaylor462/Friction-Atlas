@@ -191,7 +191,17 @@ def _reply(agent, schema, response, content, input_tokens, output_tokens) -> Rep
     text = "".join(b.text for b in content if b.type == "text")
     with _api_errors(agent):
         data = schema.model_validate_json(text)
+        # The database cannot store a NUL, and an answer that cannot be saved is paid for again.
+        data = schema.model_validate(_without_nul(data.model_dump()))
     return Reply(data, response.model, input_tokens, output_tokens)
+
+
+def _without_nul(value):
+    if isinstance(value, str):
+        return value.replace("\x00", "")
+    if isinstance(value, dict):
+        return {k: _without_nul(v) for k, v in value.items()}
+    return [_without_nul(v) for v in value] if isinstance(value, list) else value
 
 
 def _user(payload: dict) -> dict:

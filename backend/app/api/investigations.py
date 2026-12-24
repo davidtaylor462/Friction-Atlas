@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException
 from psycopg.errors import UniqueViolation
 
+from app import limits
 from app.agents.client import is_configured
 from app.db.session import TenantDb, TenantSession, require_role
 from app.investigation.check import DELETED, withdraw
@@ -108,6 +109,7 @@ def start(pattern_id: UUID, db: TenantDb = Writer):
         raise HTTPException(409, "project_archived")
     if not is_configured():
         raise HTTPException(503, "ai_not_configured")
+    limits.require_ai_job(db.conn)
     db.conn.execute(
         "update atlas.investigations set status = 'failed', error = 'Replaced by a new run.'"
         f" where pattern_id = %s and {STALE}",

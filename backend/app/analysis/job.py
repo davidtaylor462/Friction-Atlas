@@ -10,6 +10,7 @@ import numpy as np
 from billiard.exceptions import SoftTimeLimitExceeded
 from psycopg.types.json import Jsonb
 
+from app import limits
 from app.agents import extraction
 from app.agents.client import SETUP, AgentError, Claude, Reply, is_configured
 from app.analysis.embeddings import embed
@@ -103,6 +104,9 @@ class Recorded:
         # Only before a new call, and never before the first, so every job makes progress.
         if self.calls and time.monotonic() - self.started >= DEADLINE:
             raise Continue
+        with self.run.transaction() as conn:
+            if limits.budget_spent(conn):
+                raise AgentError(limits.SPENT)
         self.calls += 1
         ids = [r["record_id"] for r in payload.get("records", [])]
         try:

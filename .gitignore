@@ -1,0 +1,10 @@
+.DS_Store
+.env
+.env.local
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+e2e/screenshots/
+.superpowers/
